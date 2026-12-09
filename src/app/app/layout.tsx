@@ -21,7 +21,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         fullName: user.fullName,
         email: user.email,
         roleLabel: ROLE_LABELS[user.role],
-        orgName: org?.name ?? null,
+        // Platform admins belong to no organisation; their workspace is the whole platform.
+        orgName: org?.name ?? (user.role === "admin" || user.role === "super_admin" ? "Platform administration" : null),
         unread,
         isCandidate: user.role === "candidate",
       }}
