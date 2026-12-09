@@ -21,6 +21,9 @@ RUN python -c "from sentence_transformers import SentenceTransformer as S; S('${
  && chmod -R a+rX /opt/hf-cache
 ENV HF_HUB_OFFLINE=1
 
+COPY requirements-docs.txt ./
+RUN pip install -r requirements-docs.txt
+
 COPY . .
 
 # Never run as root.

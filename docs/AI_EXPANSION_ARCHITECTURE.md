@@ -198,3 +198,50 @@ See `IMPLEMENTATION_ROADMAP.md`, "Decisions (2026-12-09)".
   - `POST /ai/embeddings/test`,
   - `GET /ai/usage`,
   - `GET /ai/worker`.
+
+## 14. Implementation notes (AI-04)
+
+**Tables** (migration `20261209140000_document_intelligence`):
+
+- `rag_collection` holds five fixed collections: resumes, jobs, candidate_profiles, knowledge and workforce.
+- `rag_document` has one row per processed source, with owner columns for permission filtering, status, error code and message, and derived metadata (sections, matched skills, injection warnings). It never stores raw text.
+- `rag_chunk` holds passages with `vector(384)` embeddings (HNSW, cosine) and a generated `tsvector` (GIN) for hybrid search. `candidate_profile_id` is copied onto each chunk so retrieval can filter without a join.
+- `rag_ingestion_job` has one row per processing attempt, with per-stage timings.
+
+**Changes from the plan:**
+
+- **No separate document-version table.** The `resume` table already versions uploads, so each resume version gets its own `rag_document`. A second version table would have duplicated it.
+- **Upload is in FastAPI, not Next.js** (gap B1 planned Next.js). One service now owns the file write, the database rows and the hand-off to the worker, so there is a single place to validate files. Next.js reaches it through the existing `/api/v1` rewrite. Files are stored in `storage/uploads`, the same folder as `UPLOAD_DIR`. It is mounted read-write into the backend and read-only into the worker.
+
+**Pipeline:**
+
+1. Validate: the file type is decided from its bytes, not its name; macros, more than 20 pages and files over 5 MB are refused.
+2. Read the file and check its SHA-256.
+3. Parse with PyMuPDF (PDF) or python-docx (Word).
+4. Normalise: NFKC, remove invisible and bidirectional control characters, join hyphenated line breaks.
+5. Mask email addresses and phone numbers.
+6. Chunk by section: chunks never cross a heading, aim for 220 tokens (320 at most) and overlap by one sentence.
+7. Match skills against the platform's `skill` catalogue.
+8. Flag injection-like text.
+9. Embed locally.
+10. Replace the document's chunks in one transaction.
+
+An unchanged document is skipped. Rejected files fail with a stable code and a plain message, and are not retried. Unexpected errors retry up to 3 times with backoff.
+
+**Who sees what:**
+
+- **Candidates** see their own passages and skills. Adding found skills to their profile is always their own action.
+- **Administrators** see processing facts only: no text and no file names.
+- **Recruiters** get resume content only through permission-aware retrieval (AI-05).
+
+**Removing a resume** deletes its passages and vectors. The `resume` row is soft-deleted and the file kept, because applications already submitted reference it.
+
+**Migration drift:** `prisma migrate diff` reports dropping the HNSW and GIN indexes and the generated `search_vector` default, because Prisma cannot express them. Remove those lines when generating future migrations, as is already done for the trigram indexes.
+
+**Personal data:** resume text is embedded by the local model only. The pipeline marks it as personal data, so a remote embedding provider is refused unless `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=true`. The Resumes page tells candidates their resume is not sent to outside AI services; that statement stays true only while the flag is `false`.
+
+**Not yet done:**
+
+- Scanned (image-only) PDFs need OCR; for now they fail with a message asking for a text-based file.
+- Job descriptions and profile documents are not ingested yet (AI-05).
+- The worker loads the embedding model on its first job, which adds about 10 seconds to that job.

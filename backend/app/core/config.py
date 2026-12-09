@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     openai_embedding_model: str = ""
     gemini_embedding_model: str = ""
 
+    # --- Documents --------------------------------------------------------------------------
+    # Root of the shared upload storage (mounted read-only into the containers).
+    upload_dir: str = "/data/uploads"
+    max_document_bytes: int = 5 * 1024 * 1024  # matches the resume_size_chk constraint
+    max_document_pages: int = 20
+    chunk_target_tokens: int = 220
+    chunk_max_tokens: int = 320
+
     # --- Background worker ---------------------------------------------------------------------
     celery_broker_url: str = "redis://redis:6379/1"
     celery_result_backend: str = "redis://redis:6379/2"

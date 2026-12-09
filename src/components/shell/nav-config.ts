@@ -14,7 +14,7 @@ const candidate: NavSection[] = [
   ] },
   { title: "Profile", items: [
     { label: "My profile", href: "/app/profile", icon: "user-round" },
-    { label: "Resumes", href: "/app/resumes", icon: "file-text", ready: false },
+    { label: "Resumes", href: "/app/resumes", icon: "file-text" },
     { label: "Assessments", href: "/app/assessments", icon: "award", ready: false },
   ] },
   { title: "Account", items: [

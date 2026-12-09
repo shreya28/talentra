@@ -84,7 +84,13 @@ npm run dev
 
 Open http://localhost:3000. The backend's API documentation is at http://localhost:3000/api/v1/docs, and its readiness check is at http://localhost:3000/api/v1/health/ready.
 
-### 5. Connecting a language model (optional)
+### 5. Resumes
+
+Candidates upload resumes on **Resumes** (`/app/resumes`). Files are stored in `storage/uploads`, which is git-ignored and mounted into the backend and worker containers. The `worker` container must be running for resumes to be read.
+
+The seeded demo resumes have no files behind them, so they show "Not read yet". Choosing **Read again** on one of them reports that the file is missing.
+
+### 6. Connecting a language model (optional)
 
 Without a key, Talentra runs in development mode: AI screens say so, and search, matching and analytics still use real data. To connect a provider:
 
@@ -95,7 +101,7 @@ Without a key, Talentra runs in development mode: AI screens say so, and search,
 
 Keep `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=false` unless a DPDP purpose and consent basis has been recorded. Always keep it `false` on free tiers.
 
-### 6. Backend tests
+### 7. Backend tests
 
 ```powershell
 npm run test:backend

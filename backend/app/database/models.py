@@ -12,8 +12,9 @@ from datetime import datetime
 
 from decimal import Decimal
 
-from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String
-from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import Boolean, Computed, Date, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import ENUM, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime
 
@@ -37,6 +38,9 @@ ApplicationStatus = pg_enum(
 )
 AuditOutcome = pg_enum("audit_outcome", "success", "denied", "failure")
 AiCallStatus = pg_enum("ai_call_status", "success", "error", "blocked")
+RagDocumentStatus = pg_enum("rag_document_status", "pending", "processing", "ready", "failed")
+RagJobStatus = pg_enum("rag_job_status", "queued", "running", "succeeded", "failed", "skipped")
+EMBEDDING_DIMENSIONS = 384  # width of rag_chunk.embedding; must equal settings.embedding_dimensions
 
 Tz = DateTime(timezone=True)
 
@@ -165,4 +169,140 @@ class AiUsageRecord(Base):
     contains_personal_data: Mapped[bool] = mapped_column(Boolean)
     request_id: Mapped[str | None] = mapped_column(String(64))
     execution_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class Resume(Base):
+    __tablename__ = "resume"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate_profile.id"))
+    label: Mapped[str] = mapped_column(String(120))
+    version: Mapped[int] = mapped_column(Integer)
+    storage_key: Mapped[str] = mapped_column(String(300))
+    original_file_name: Mapped[str] = mapped_column(String(255))
+    mime_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    is_primary: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+    deleted_at: Mapped[datetime | None] = mapped_column(Tz)
+
+
+class Skill(Base):
+    __tablename__ = "skill"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    is_active: Mapped[bool] = mapped_column(Boolean)
+
+
+class CandidateSkill(Base):
+    __tablename__ = "candidate_skill"
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    skill_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    proficiency: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class CandidateExperience(Base):
+    __tablename__ = "candidate_experience"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    company_name: Mapped[str] = mapped_column(String(200))
+    title: Mapped[str] = mapped_column(String(150))
+    location: Mapped[str | None] = mapped_column(String(150))
+    start_date: Mapped[datetime] = mapped_column(Date)
+    end_date: Mapped[datetime | None] = mapped_column(Date)
+    is_current: Mapped[bool] = mapped_column(Boolean)
+    description: Mapped[str | None] = mapped_column(Text)
+
+
+class CandidateEducation(Base):
+    __tablename__ = "candidate_education"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    institution_name: Mapped[str] = mapped_column(String(200))
+    field_of_study: Mapped[str | None] = mapped_column(String(150))
+    start_date: Mapped[datetime | None] = mapped_column(Date)
+    end_date: Mapped[datetime | None] = mapped_column(Date)
+    grade: Mapped[str | None] = mapped_column(String(30))
+
+
+class CandidateProject(Base):
+    __tablename__ = "candidate_project"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+
+
+class CandidateCertification(Base):
+    __tablename__ = "candidate_certification"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    name: Mapped[str] = mapped_column(String(200))
+    issuer: Mapped[str | None] = mapped_column(String(200))
+    issued_on: Mapped[datetime | None] = mapped_column(Date)
+
+
+class RagCollection(Base):
+    __tablename__ = "rag_collection"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    code: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(String(500))
+
+
+class RagDocument(Base):
+    __tablename__ = "rag_document"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    collection_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("rag_collection.id"))
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    candidate_profile_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    job_requirement_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    title: Mapped[str] = mapped_column(String(255))
+    mime_type: Mapped[str] = mapped_column(String(100))
+    sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(RagDocumentStatus)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    chunk_count: Mapped[int] = mapped_column(Integer)
+    embedding_model: Mapped[str | None] = mapped_column(String(120))
+    metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB)
+    processed_at: Mapped[datetime | None] = mapped_column(Tz)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class RagChunk(Base):
+    __tablename__ = "rag_chunk"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("rag_document.id"))
+    ordinal: Mapped[int] = mapped_column(Integer)
+    section: Mapped[str] = mapped_column(String(60))
+    page_from: Mapped[int | None] = mapped_column(Integer)
+    page_to: Mapped[int | None] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    token_count: Mapped[int] = mapped_column(Integer)
+    candidate_profile_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    # Generated by the database; never written by the application.
+    search_vector = mapped_column(TSVECTOR, Computed("to_tsvector('english', coalesce(section, '') || ' ' || content)", persisted=True))
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class RagIngestionJob(Base):
+    __tablename__ = "rag_ingestion_job"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("rag_document.id"))
+    status: Mapped[str] = mapped_column(RagJobStatus)
+    stage: Mapped[str | None] = mapped_column(String(40))
+    attempt: Mapped[int] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    metrics: Mapped[dict | None] = mapped_column(JSONB)
+    started_at: Mapped[datetime | None] = mapped_column(Tz)
+    finished_at: Mapped[datetime | None] = mapped_column(Tz)
     created_at: Mapped[datetime] = mapped_column(Tz)

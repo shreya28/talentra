@@ -53,3 +53,20 @@ def embed_texts_task(texts: list[str], purpose: str, contains_personal_data: boo
                 "dimensions": len(result.vectors[0]), "tokens": result.input_tokens, "latencyMs": result.latency_ms}
 
     return run_async(body)
+
+
+@celery.task(name="talentra.rag.ingest_document", bind=True, max_retries=3, acks_late=True)
+def ingest_document_task(self, document_id: str, force: bool = False) -> dict:
+    """Parses, chunks, embeds and stores one document. Rejected files fail without retrying;
+    unexpected errors (database or model hiccups) retry with backoff."""
+    from uuid import UUID
+
+    from app.rag.ingestion import ingest_document
+
+    try:
+        return run_async(lambda: ingest_document(UUID(document_id), force=force))
+    except LookupError:
+        log.warning("ingestion skipped: document no longer exists", extra={"fields": {"document_id": document_id}})
+        return {"status": "missing", "documentId": document_id}
+    except Exception as exc:
+        raise self.retry(exc=exc, countdown=min(300, 15 * 2 ** self.request.retries)) from exc

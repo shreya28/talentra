@@ -804,6 +804,8 @@ model Organisation {
   wallets         Wallet[]
   outreachBatches OutreachBatch[]
 
+  ragDocuments RagDocument[]
+
   @@index([type, status])
   @@index([name])
   @@map("organisation")
@@ -893,6 +895,8 @@ model CandidateProfile {
   searches           JobSearchHistory[]
   outreachRecipients OutreachRecipient[]
   downloads          ProfileDownload[]
+
+  ragDocuments RagDocument[]
 
   @@index([cityId, openToWork])
   @@index([institutionId])
@@ -1034,6 +1038,8 @@ model Resume {
   candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
   resumeTemplate   ResumeTemplate?  @relation(fields: [resumeTemplateId], references: [id], onDelete: SetNull)
   applications     Application[]
+
+  ragDocuments RagDocument[]
 
   @@unique([candidateProfileId, version])
   @@index([candidateProfileId, isPrimary])
@@ -1202,6 +1208,8 @@ model JobRequirement {
   referrals        Referral[]
   sourcingRequests SourcingRequest[]
   outreachBatches  OutreachBatch[]
+
+  ragDocuments RagDocument[]
 
   @@index([status, publishedAt(sort: Desc)])
   @@index([organisationId, status])
@@ -2086,4 +2094,120 @@ model AiUsageRecord {
   @@index([userId, createdAt])
   @@index([provider, model, createdAt])
   @@map("ai_usage_record")
+}
+
+enum RagDocumentStatus {
+  pending
+  processing
+  ready
+  failed
+
+  @@map("rag_document_status")
+}
+
+enum RagJobStatus {
+  queued
+  running
+  succeeded
+  failed
+  skipped
+
+  @@map("rag_job_status")
+}
+
+/// A retrieval collection: resumes, jobs, candidate_profiles, knowledge, workforce.
+model RagCollection {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  documents RagDocument[]
+
+  @@map("rag_collection")
+}
+
+/// One processed source document. For resumes there is one row per resume version (the resume
+/// table already versions uploads), so document versioning reuses it instead of duplicating it.
+/// The owner columns drive permission filtering at retrieval time.
+model RagDocument {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  collectionId       String            @map("collection_id") @db.Uuid
+  resumeId           String?           @unique @map("resume_id") @db.Uuid
+  candidateProfileId String?           @map("candidate_profile_id") @db.Uuid
+  jobRequirementId   String?           @map("job_requirement_id") @db.Uuid
+  organisationId     String?           @map("organisation_id") @db.Uuid
+  title              String            @db.VarChar(255)
+  mimeType           String            @map("mime_type") @db.VarChar(100)
+  sha256             String            @db.Char(64)
+  status             RagDocumentStatus @default(pending)
+  errorCode          String?           @map("error_code") @db.VarChar(60)
+  errorMessage       String?           @map("error_message") @db.VarChar(500)
+  pageCount          Int?              @map("page_count")
+  chunkCount         Int               @default(0) @map("chunk_count")
+  embeddingModel     String?           @map("embedding_model") @db.VarChar(120)
+  /// Derived facts: detected sections, matched skill ids, injection warnings. Never raw text.
+  metadata           Json?
+  processedAt        DateTime?         @map("processed_at") @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  collection       RagCollection     @relation(fields: [collectionId], references: [id], onDelete: Restrict)
+  resume           Resume?           @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  candidateProfile CandidateProfile? @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+  jobRequirement   JobRequirement?   @relation(fields: [jobRequirementId], references: [id], onDelete: Cascade)
+  organisation     Organisation?     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  chunks           RagChunk[]
+  jobs             RagIngestionJob[]
+
+  @@index([collectionId, status])
+  @@index([candidateProfileId])
+  @@index([jobRequirementId])
+  @@map("rag_document")
+}
+
+/// A retrievable passage. `embedding` (pgvector) and `search_vector` (generated tsvector) are
+/// managed in raw SQL; Prisma never writes them.
+model RagChunk {
+  id                 String                      @id @default(uuid(7)) @db.Uuid
+  documentId         String                      @map("document_id") @db.Uuid
+  ordinal            Int
+  section            String                      @db.VarChar(60)
+  pageFrom           Int?                        @map("page_from")
+  pageTo             Int?                        @map("page_to")
+  content            String
+  contentHash        String                      @map("content_hash") @db.Char(64)
+  tokenCount         Int                         @map("token_count")
+  candidateProfileId String?                     @map("candidate_profile_id") @db.Uuid // denormalised for filtering
+  embedding          Unsupported("vector(384)")?
+  searchVector       Unsupported("tsvector")?    @map("search_vector")
+  createdAt          DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  document RagDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, ordinal])
+  @@index([candidateProfileId])
+  @@map("rag_chunk")
+}
+
+/// One processing attempt for a document, stage by stage, with timings and outcome.
+model RagIngestionJob {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  documentId   String       @map("document_id") @db.Uuid
+  status       RagJobStatus @default(queued)
+  stage        String?      @db.VarChar(40)
+  attempt      Int          @default(1)
+  errorCode    String?      @map("error_code") @db.VarChar(60)
+  errorMessage String?      @map("error_message") @db.VarChar(500)
+  metrics      Json?
+  startedAt    DateTime?    @map("started_at") @db.Timestamptz(6)
+  finishedAt   DateTime?    @map("finished_at") @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  document RagDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+  @@index([status, createdAt])
+  @@map("rag_ingestion_job")
 }

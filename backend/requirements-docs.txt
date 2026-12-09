@@ -1,0 +1,5 @@
+# Document parsing and vector storage (AI-04). Separate layer so torch is not reinstalled.
+pymupdf==1.26.*
+python-docx==1.2.*
+pgvector==0.4.*
+python-multipart==0.0.*

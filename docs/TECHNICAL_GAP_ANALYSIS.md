@@ -16,8 +16,8 @@ This compares the existing code (`docs/EXISTING_ARCHITECTURE.md`) with the Talen
 
 | # | Gap | Resolution |
 |---|---|---|
-| B1 | **Resumes:** the `resume` model exists, but there's no upload API, storage adapter UI or text extraction. | AI-04: build upload in Next.js (validation, storage), then hand off to FastAPI for parsing. |
-| B2 | There's no document, chunk or embedding storage. | Add `rag_collection`, `rag_document`, `rag_document_version` and `rag_document_chunk` (with a `vector` column and a `tsvector` column). Resumes link to `rag_document`; they aren't duplicated. |
+| B1 | ~~**Resumes:** the `resume` model exists, but there's no upload API, storage adapter UI or text extraction.~~ **Resolved (AI-04)**: upload, text extraction and a Resumes page; see `AI_EXPANSION_ARCHITECTURE.md` §14 for where upload lives. | AI-04: build upload in Next.js (validation, storage), then hand off to FastAPI for parsing. |
+| B2 | ~~There's no document, chunk or embedding storage.~~ **Resolved (AI-04)**: `rag_collection`, `rag_document`, `rag_chunk`, `rag_ingestion_job`. | Add `rag_collection`, `rag_document`, `rag_document_version` and `rag_document_chunk` (with a `vector` column and a `tsvector` column). Resumes link to `rag_document`; they aren't duplicated. |
 | B3 | There are no AI execution records. | Add `ai_agent_execution`, `ai_agent_execution_step`, `ai_tool_execution`, `ai_approval`, `ai_conversation`, `ai_message` and `ai_usage_record`. Agent definitions live in code, so there's no `ai_agent` table. |
 | B4 | There are no pipeline or data-quality records. | Add `data_pipeline`, `data_pipeline_execution`, `data_quality_issue` and `data_ingestion_watermark`. |
 | B5 | There's no analytical model. | Add an `analytics` **schema** in the same database, with dimension and fact tables loaded incrementally. Transactional entities stay where they are. |
