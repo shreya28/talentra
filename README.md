@@ -73,8 +73,10 @@ There are two migrations. The first is the schema. The second holds the integrit
 ### 4. Run
 
 ```powershell
-docker compose up -d backend
+docker compose up -d backend worker
 ```
+
+The first build downloads CPU-only PyTorch and the local embedding model, about 2.3 GB in total, and takes 10–15 minutes.
 
 ```powershell
 npm run dev
@@ -82,7 +84,18 @@ npm run dev
 
 Open http://localhost:3000. The backend's API documentation is at http://localhost:3000/api/v1/docs, and its readiness check is at http://localhost:3000/api/v1/health/ready.
 
-### 5. Backend tests
+### 5. Connecting a language model (optional)
+
+Without a key, Talentra runs in development mode: AI screens say so, and search, matching and analytics still use real data. To connect a provider:
+
+1. Put its key in `.env`: `GEMINI_API_KEY`, `XAI_API_KEY` or `OPENAI_API_KEY`.
+2. Set `LLM_PROVIDER`, then restart: `docker compose up -d backend worker`.
+3. As a platform admin, open `/api/v1/ai/providers/<provider>/models` to see which models the key can use. Set `<PROVIDER>_MODEL` and restart again.
+4. Check the connection with `POST /api/v1/ai/test-prompt`, which sends a fixed prompt containing no data.
+
+Keep `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=false` unless a DPDP purpose and consent basis has been recorded. Always keep it `false` on free tiers.
+
+### 6. Backend tests
 
 ```powershell
 npm run test:backend

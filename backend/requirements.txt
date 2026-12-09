@@ -1,4 +1,4 @@
-# Talentra AI backend — AI-02 foundation. Later milestones add AI/RAG/data packages.
+# Talentra AI backend.
 fastapi==0.124.*
 uvicorn[standard]==0.38.*
 pydantic==2.12.*
@@ -6,3 +6,5 @@ pydantic-settings==2.12.*
 SQLAlchemy[asyncio]==2.0.*
 asyncpg==0.31.*
 redis==7.1.*
+httpx==0.28.*
+celery[redis]==5.6.*

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 
-from app.api.v1 import health, me, recruitment
+from app.api.v1 import ai, health, me, recruitment
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var, user_id_var
@@ -35,7 +35,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="Talentra AI Backend",
-        version="0.2.0",
+        version="0.3.0",
         summary="Intelligence services for Talentra: agents, retrieval, matching, data pipelines.",
         lifespan=lifespan,
         docs_url=None if settings.is_production else "/api/v1/docs",
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
     scoped = APIRouter(dependencies=[Depends(rate_limit)])
     scoped.include_router(me.router)
     scoped.include_router(recruitment.router)
+    scoped.include_router(ai.router)
     v1.include_router(scoped)
     app.include_router(v1)
     return app

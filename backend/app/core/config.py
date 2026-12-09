@@ -32,6 +32,38 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # --- Language models (OpenAI-compatible chat APIs) --------------------------------------
+    # Blank key = provider not configured. Blank model = configured but unusable until chosen
+    # (GET /api/v1/ai/providers/{provider}/models lists what a key can use).
+    llm_provider: Literal["gemini", "xai", "openai", "none"] = "none"
+    gemini_api_key: SecretStr | None = None
+    xai_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    gemini_model: str = ""
+    xai_model: str = ""
+    openai_model: str = ""
+    llm_timeout_seconds: float = 45.0
+    llm_max_retries: int = 3
+
+    # Personal data never leaves for an external provider unless this is explicitly true.
+    ai_allow_personal_data_to_providers: bool = False
+    # Per-user daily cap on language-model tokens (input + output). 0 disables the cap.
+    ai_daily_token_budget_per_user: int = 200_000
+    # Optional prices for cost estimates, USD per million tokens:
+    # {"openai:<model>": {"input": 0.15, "output": 0.6}}. Unpriced calls record cost as unknown.
+    ai_model_prices_usd: dict[str, dict[str, float]] = {}
+
+    # --- Embeddings ----------------------------------------------------------------------------
+    embedding_provider: Literal["local", "openai", "gemini"] = "local"
+    embedding_dimensions: int = 384  # fixed: it is the width of the pgvector columns
+    local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    openai_embedding_model: str = ""
+    gemini_embedding_model: str = ""
+
+    # --- Background worker ---------------------------------------------------------------------
+    celery_broker_url: str = "redis://redis:6379/1"
+    celery_result_backend: str = "redis://redis:6379/2"
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

@@ -10,7 +10,9 @@ Never call `Base.metadata.create_all()`.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, String
+from decimal import Decimal
+
+from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime
@@ -34,6 +36,7 @@ ApplicationStatus = pg_enum(
     "rejected", "withdrawn", "cancelled", "offer_declined",
 )
 AuditOutcome = pg_enum("audit_outcome", "success", "denied", "failure")
+AiCallStatus = pg_enum("ai_call_status", "success", "error", "blocked")
 
 Tz = DateTime(timezone=True)
 
@@ -143,3 +146,23 @@ class AuditLog(Base):
     ip_address: Mapped[str | None] = mapped_column(String(45))
     created_at: Mapped[datetime] = mapped_column(Tz)
 
+
+
+class AiUsageRecord(Base):
+    __tablename__ = "ai_usage_record"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    operation: Mapped[str] = mapped_column(String(20))
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str] = mapped_column(String(120))
+    purpose: Mapped[str] = mapped_column(String(60))
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(AiCallStatus)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    contains_personal_data: Mapped[bool] = mapped_column(Boolean)
+    request_id: Mapped[str | None] = mapped_column(String(64))
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    created_at: Mapped[datetime] = mapped_column(Tz)

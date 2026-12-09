@@ -168,3 +168,33 @@ See `IMPLEMENTATION_ROADMAP.md`, "Decisions (2026-12-09)".
   - `GET /api/v1/me`,
   - `GET /api/v1/jobs` and `/applications` (scoped, paginated and filterable, read-only),
   - OpenAPI at `/api/v1/docs` outside production.
+
+## 13. Implementation notes (AI-03)
+
+- **One adapter for three providers.** Gemini, xAI Grok and OpenAI all offer OpenAI-compatible chat-completions APIs, so `backend/app/ai/llm.py` has one adapter with three base URLs.
+  - **Models:** model names are settings (`GEMINI_MODEL`, `XAI_MODEL`, `OPENAI_MODEL`), not hard-coded. `GET /api/v1/ai/providers/{provider}/models` lists what a key can use.
+  - **Retries:** retries cover 408, 409, 429 and 5xx responses, with backoff and `Retry-After`. Authentication errors and 404s aren't retried.
+- **Development mode.** With no key, or no model, `llm.chat()` raises `AiNotConfigured` (HTTP 503, `reason: ai_not_configured`). Nothing is fabricated.
+- **Guards, in order, inside `llm.chat()`:**
+  1. Configuration.
+  2. Personal-data policy: blocked unless `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=true`.
+  3. Per-user daily token budget.
+  4. The call itself.
+  5. Structured-output validation against a Pydantic model, with one corrective retry.
+
+  Every outcome writes `ai_usage_record` (success, error or blocked).
+- **Embeddings.** By default, `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions, Apache-2.0) runs inside the backend image, so personal documents can be embedded without leaving the machine.
+  - **Image:** the model is baked in at build time, with `HF_HUB_OFFLINE=1`.
+  - **Remote embedders** (OpenAI, Gemini) must return 384 values, because that is the pgvector column width. They also obey the personal-data policy.
+- **Costs** are estimated only from `AI_MODEL_PRICES_USD`. Unpriced calls record cost as `NULL` ("unknown"), never 0. Local calls cost 0.
+- **Worker.** Celery runs on Redis (broker db 1, results db 2) with late acknowledgement, so tasks must be idempotent.
+  - **Event loop:** each task runs its async body in a fresh event loop and disposes the engine afterwards.
+  - **Tests:** they use their own queue (db 3 and 4) and an in-process worker against the test database.
+- **Endpoints.** `GET /api/v1/ai/status` is for any signed-in user. Ordinary users see only connected or development mode, never vendor or model names.
+
+  These are for platform admins only:
+  - `GET /ai/providers/{p}/models`,
+  - `POST /ai/test-prompt` (a fixed, data-free prompt; audited),
+  - `POST /ai/embeddings/test`,
+  - `GET /ai/usage`,
+  - `GET /ai/worker`.

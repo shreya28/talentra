@@ -585,8 +585,9 @@ model UserAccount {
   blockedByCandidates  CandidateBlock[]
 
   // organisations & licences
-  memberships  OrganisationMember[]
-  licenceSeats LicenceSeat[]
+  memberships    OrganisationMember[]
+  aiUsageRecords AiUsageRecord[]
+  licenceSeats   LicenceSeat[]
 
   // candidate
   candidateProfile CandidateProfile?
@@ -2046,4 +2047,43 @@ model ReferralEvent {
 
   @@index([referralId, createdAt])
   @@map("referral_event")
+}
+
+// ─────────────────────── Talentra 2.0 — AI infrastructure ───────────────────────
+
+enum AiCallStatus {
+  success
+  error
+  blocked // refused before calling the provider (budget, personal-data policy, not configured)
+
+  @@map("ai_call_status")
+}
+
+/// One row per language-model or embedding call, written by the FastAPI backend.
+/// Holds counts and timings only: never prompts, completions or document text.
+/// Retention: 13 months (cost and usage reporting), then deleted by a scheduled job.
+model AiUsageRecord {
+  id                   String       @id @default(uuid(7)) @db.Uuid
+  userId               String?      @map("user_id") @db.Uuid
+  operation            String       @db.VarChar(20) // chat | embedding
+  provider             String       @db.VarChar(30) // gemini | xai | openai | local
+  model                String       @db.VarChar(120)
+  purpose              String       @db.VarChar(60) // e.g. admin.test_prompt, rag.embed_chunks
+  inputTokens          Int          @default(0) @map("input_tokens")
+  outputTokens         Int          @default(0) @map("output_tokens")
+  latencyMs            Int          @default(0) @map("latency_ms")
+  status               AiCallStatus
+  errorCode            String?      @map("error_code") @db.VarChar(60)
+  costUsd              Decimal?     @map("cost_usd") @db.Decimal(12, 6) // null when no price is configured
+  containsPersonalData Boolean      @default(false) @map("contains_personal_data")
+  requestId            String?      @map("request_id") @db.VarChar(64)
+  executionId          String?      @map("execution_id") @db.Uuid // agent execution, once agents exist
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user UserAccount? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([provider, model, createdAt])
+  @@map("ai_usage_record")
 }

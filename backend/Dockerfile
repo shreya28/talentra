@@ -2,12 +2,24 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/opt/hf-cache \
+    HF_HUB_DISABLE_TELEMETRY=1
 
 WORKDIR /srv
-COPY requirements.txt requirements-dev.txt ./
+
+# CPU-only PyTorch (the CUDA build is several GB larger and unused here).
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
+COPY requirements.txt requirements-ml.txt requirements-dev.txt ./
 ARG INSTALL_DEV=false
-RUN pip install -r requirements.txt && if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; fi
+RUN pip install -r requirements.txt -r requirements-ml.txt \
+ && if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; fi
+
+# Bake the local embedding model into the image so embedding works offline.
+ARG LOCAL_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+RUN python -c "from sentence_transformers import SentenceTransformer as S; S('${LOCAL_EMBEDDING_MODEL}', device='cpu')" \
+ && chmod -R a+rX /opt/hf-cache
+ENV HF_HUB_OFFLINE=1
 
 COPY . .
 

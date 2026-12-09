@@ -15,7 +15,7 @@
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:backend": "tsx --conditions=react-server scripts/policy-snapshot.ts && docker compose run --rm --no-deps -e POSTGRES_DB=talentra_test -e ENVIRONMENT=test backend pytest -q"
+    "test:backend": "tsx --conditions=react-server scripts/policy-snapshot.ts && docker compose run --rm --no-deps -e POSTGRES_DB=talentra_test -e ENVIRONMENT=test -e CELERY_BROKER_URL=redis://redis:6379/3 -e CELERY_RESULT_BACKEND=redis://redis:6379/4 backend pytest -q"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",

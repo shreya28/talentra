@@ -1,3 +1,19 @@
+x-ai-env: &ai-env
+  # Language-model and embedding settings (keys are optional; blank = development mode).
+  LLM_PROVIDER: ${LLM_PROVIDER:-none}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  XAI_API_KEY: ${XAI_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-}
+  XAI_MODEL: ${XAI_MODEL:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
+  AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS: ${AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS:-false}
+  AI_DAILY_TOKEN_BUDGET_PER_USER: ${AI_DAILY_TOKEN_BUDGET_PER_USER:-200000}
+  AI_MODEL_PRICES_USD: ${AI_MODEL_PRICES_USD:-{}}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+  OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
+
 services:
   db:
     # PostgreSQL 16 with the pgvector extension. Still the single Talentra database.
@@ -57,11 +73,45 @@ services:
       DB_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      <<: *ai-env
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8010}:8010"
     volumes:
       - ./backend:/srv # live reload in development
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--reload", "--proxy-headers", "--forwarded-allow-ips", "*"]
+
+  worker:
+    # Celery worker: parsing, embeddings and pipelines run here, off the request path.
+    image: talentra-backend
+    pull_policy: never # built by the backend service
+    container_name: talentra-worker
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      ENVIRONMENT: development
+      APP_URL: ${APP_URL}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      <<: *ai-env
+    volumes:
+      - ./backend:/srv
+    command: ["celery", "-A", "app.workers.celery_app:celery", "worker", "--loglevel=INFO", "--concurrency=2", "-n", "worker@%h"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery inspect ping -d worker@$$HOSTNAME --timeout 5 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
 volumes:
   talentra_pgdata:

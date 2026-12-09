@@ -5,12 +5,15 @@
  *
  * Output holds ids only (no names, emails or profile data).
  */
+import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { selectTestDatabase } from "../tests/test-db";
 
 async function main() {
   selectTestDatabase();
+  // Bring the test database up to the latest migration before either side reads it.
+  execSync("npx prisma migrate deploy", { stdio: "inherit", env: process.env });
   // Imported after the database URL is switched to the test database.
   const { db } = await import("@/lib/db");
   const policy = await import("@/lib/auth/policy");

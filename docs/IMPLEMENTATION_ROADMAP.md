@@ -8,7 +8,7 @@ _Last updated: 2026-12-09_
 |---|---|---|---|
 | AI-01 | Architecture audit: these four documents | **Done** | `EXISTING_ARCHITECTURE.md`, `TECHNICAL_GAP_ANALYSIS.md`, `AI_EXPANSION_ARCHITECTURE.md` |
 | AI-02 | FastAPI foundation: config, session auth, policy port with parity tests, errors, logging, OpenAPI, health, Next.js rewrite, Docker | **Done** (2026-12-09) | `npm run test:backend`: 26 passed, including Python/TypeScript policy parity for 17 seeded users across 7 roles. Through Next.js: `/api/v1/health/ready` reports database, pgvector, schema and Redis ok. Signed-in `/api/v1/me` and `/api/v1/jobs` checked in the browser as super admin. Existing suite: 47 passed; lint and typecheck clean. |
-| AI-03 | AI infrastructure: LLM adapters (Gemini, xAI Grok, OpenAI), embedding adapter, development mode, pgvector schema, Celery | **In progress** | Done so far: the database runs in `pgvector/pgvector:pg16` (pgvector 1.0.0 available, not yet enabled), and Redis 7 runs. Adapters, AI tables and the worker are not started. |
+| AI-03 | AI infrastructure: LLM adapters (Gemini, xAI Grok, OpenAI), embedding adapter, development mode, pgvector, usage records, Celery | **Done** (2026-12-09) | `npm run test:backend`: 56 passed. These include adapter behaviour against a local stand-in server (retries, key errors, structured output, personal-data and budget blocks), real local embeddings (related pair 0.64 vs unrelated 0.09), and a real Celery round trip. Through Next.js as super admin: `/ai/status` shows development mode, `/ai/worker` is online, `/ai/embeddings/test` works (first call 11.8 s while the model loads, then about 1 s), and `/ai/test-prompt` refuses with 503 `ai_not_configured`. Not verified: a live call to Gemini, Grok or OpenAI, because no keys are set yet. |
 | AI-04 | Document intelligence: resume upload UI and API, parsing, chunking, embeddings, storage | Not started | — |
 | AI-05 | RAG engine: hybrid retrieval, permission filters, reranking, grounded answers, citations, evaluation | Not started | — |
 | AI-06 | Explainable matching engine, integrated with jobs and the pipeline | Not started | — |
@@ -57,5 +57,6 @@ UI → validation → API → authentication → authorisation → business logi
 | FastAPI | 8010 |
 | PostgreSQL (pgvector) | 5434 |
 | Redis | 6381 |
+| Celery worker | (none; it connects to Redis) |
 
 Ports 5432, 5433, 6379, 6380, 8000 and 8001 are used by other projects on this machine.
