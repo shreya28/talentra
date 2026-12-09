@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Talentra AI backend (FastAPI). Same origin for the browser, so the session cookie travels
+  // with the request; FastAPI validates it against the shared session table.
+  async rewrites() {
+    const backend = process.env.BACKEND_URL;
+    if (!backend) return [];
+    return [{ source: "/api/v1/:path*", destination: `${backend.replace(/\/$/, "")}/api/v1/:path*` }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

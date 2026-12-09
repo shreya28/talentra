@@ -1,0 +1,74 @@
+"""Talentra AI backend (FastAPI). Reached by browsers only through the Next.js /api/v1 rewrite."""
+
+import re
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, Depends, FastAPI, Request
+
+from app.api.v1 import health, me, recruitment
+from app.core.config import get_settings
+from app.core.errors import install_error_handlers
+from app.core.logging import configure_logging, get_logger, request_id_var, user_id_var
+from app.core.rate_limit import close_redis, rate_limit
+from app.database.connection import dispose_engine, get_engine
+from app.database.schema_check import assert_schema_compatible
+
+log = get_logger("talentra.http")
+_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    # Refuse to start against a schema that lacks columns we depend on.
+    await assert_schema_compatible(get_engine())
+    log.info("backend started", extra={"fields": {"environment": settings.environment}})
+    yield
+    await dispose_engine()
+    await close_redis()
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="Talentra AI Backend",
+        version="0.2.0",
+        summary="Intelligence services for Talentra: agents, retrieval, matching, data pipelines.",
+        lifespan=lifespan,
+        docs_url=None if settings.is_production else "/api/v1/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/api/v1/openapi.json",
+    )
+    install_error_handlers(app)
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        incoming = request.headers.get("x-request-id", "")
+        rid = incoming if _REQUEST_ID.match(incoming) else uuid.uuid4().hex
+        request_id_var.set(rid)
+        user_id_var.set(None)
+        started = time.perf_counter()
+        response = await call_next(request)
+        elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+        response.headers["X-Request-ID"] = rid
+        response.headers["Cache-Control"] = "no-store"
+        log.info(
+            "request",
+            extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code, "ms": elapsed_ms}},
+        )
+        return response
+
+    v1 = APIRouter(prefix="/api/v1")
+    v1.include_router(health.router)
+    scoped = APIRouter(dependencies=[Depends(rate_limit)])
+    scoped.include_router(me.router)
+    scoped.include_router(recruitment.router)
+    v1.include_router(scoped)
+    app.include_router(v1)
+    return app
+
+
+app = create_app()

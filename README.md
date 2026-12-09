@@ -13,7 +13,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix pri
 ### 1. Prerequisites
 
 - Node.js 24
-- PostgreSQL 16, either installed natively or run with `docker compose up -d` using the included `docker-compose.yml` (bound to localhost only)
+- Docker Desktop. `docker-compose.yml` runs PostgreSQL 16 with pgvector (port 5434), Redis (6381) and the FastAPI backend (8010), all bound to localhost only.
 
 ### 2. Environment
 
@@ -31,15 +31,25 @@ Fill in every value in `.env`. Never commit it. The required values are:
 | `APP_URL` | Origin the app is served from (used for the CSRF origin check) |
 | `UPLOAD_DIR` | Local folder for the development storage adapter |
 | `DEMO_PASSWORD` | Password given to every seeded demo account (10+ characters) |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_PORT` | Credentials and host port for the Docker database |
+| `REDIS_URL`, `REDIS_PORT` | Redis for the backend (rate limits now; queues later) |
+| `BACKEND_URL` | Where Next.js forwards `/api/v1/*` (the FastAPI service) |
+| `INTERNAL_SERVICE_TOKEN` | 32+ random characters for service-to-service calls |
+| `GEMINI_API_KEY`, `XAI_API_KEY`, `OPENAI_API_KEY`, `LLM_PROVIDER` | Optional. Blank means development mode: no language model is called. |
+| `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS` | Keep `false` until a DPDP purpose and consent basis is recorded. |
 
 ### 3. Database
 
-Create a role and two databases (as a PostgreSQL superuser):
+Start the database and Redis (the database container creates the role and the `talentra` database from `.env`):
 
-```sql
-CREATE ROLE talentra LOGIN CREATEDB PASSWORD '<from .env>';
-CREATE DATABASE talentra OWNER talentra;
-CREATE DATABASE talentra_test OWNER talentra;
+```powershell
+docker compose up -d db redis
+```
+
+Create the test database once:
+
+```powershell
+docker exec talentra-db createdb -U talentra talentra_test
 ```
 
 Then apply the migrations and seed:
@@ -63,10 +73,22 @@ There are two migrations. The first is the schema. The second holds the integrit
 ### 4. Run
 
 ```powershell
+docker compose up -d backend
+```
+
+```powershell
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The backend's API documentation is at http://localhost:3000/api/v1/docs, and its readiness check is at http://localhost:3000/api/v1/health/ready.
+
+### 5. Backend tests
+
+```powershell
+npm run test:backend
+```
+
+This first records what the TypeScript access policy allows for seeded users in the test database. It then runs the Python tests in the backend container, and the parity test fails if the Python port disagrees with the TypeScript policy.
 
 ## Demo accounts
 
@@ -96,6 +118,7 @@ Useful checks:
 | `npm run typecheck` | Generates route types, then runs `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm test` | Integration tests (migrates and seeds `TEST_DATABASE_URL` first) |
+| `npm run test:backend` | FastAPI tests in Docker, including Python/TypeScript access-policy parity |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:seed` | Seed reference data, plus demo data if not already present |
 | `npm run db:reset` | **Destructive:** drop all data, re-apply migrations, re-seed |

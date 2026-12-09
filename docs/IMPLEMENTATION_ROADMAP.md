@@ -1,0 +1,61 @@
+# Talentra 2.0 — Implementation Roadmap and Status
+
+This is the record to resume from. A milestone counts as **Done** only when its implementation exists **and** its verification (tests plus a browser or API check) has passed.
+
+_Last updated: 2026-12-09_
+
+| Milestone | Scope | Status | Verification evidence |
+|---|---|---|---|
+| AI-01 | Architecture audit: these four documents | **Done** | `EXISTING_ARCHITECTURE.md`, `TECHNICAL_GAP_ANALYSIS.md`, `AI_EXPANSION_ARCHITECTURE.md` |
+| AI-02 | FastAPI foundation: config, session auth, policy port with parity tests, errors, logging, OpenAPI, health, Next.js rewrite, Docker | **Done** (2026-12-09) | `npm run test:backend`: 26 passed, including Python/TypeScript policy parity for 17 seeded users across 7 roles. Through Next.js: `/api/v1/health/ready` reports database, pgvector, schema and Redis ok. Signed-in `/api/v1/me` and `/api/v1/jobs` checked in the browser as super admin. Existing suite: 47 passed; lint and typecheck clean. |
+| AI-03 | AI infrastructure: LLM adapters (Gemini, xAI Grok, OpenAI), embedding adapter, development mode, pgvector schema, Celery | **In progress** | Done so far: the database runs in `pgvector/pgvector:pg16` (pgvector 1.0.0 available, not yet enabled), and Redis 7 runs. Adapters, AI tables and the worker are not started. |
+| AI-04 | Document intelligence: resume upload UI and API, parsing, chunking, embeddings, storage | Not started | — |
+| AI-05 | RAG engine: hybrid retrieval, permission filters, reranking, grounded answers, citations, evaluation | Not started | — |
+| AI-06 | Explainable matching engine, integrated with jobs and the pipeline | Not started | — |
+| AI-07 | Orchestrator and six agents, approvals, SSE execution stream | Not started | — |
+| AI-08 | Pipelines, data quality, `analytics` warehouse, pipeline dashboard | Not started | — |
+| AI-09 | Workforce intelligence and forecasting, with data-availability states | Not started | — |
+| AI-10 | AI Operations: usage, cost, latency, errors, evaluations | Not started | — |
+| AI-11 | Design system: light and dark themes, motion, AI Intelligence module UI | Not started | — |
+| AI-12 | Integration and QA across all modules | Not started | — |
+| AI-13 | Production readiness: docs, deployment, security and performance review | Not started | — |
+
+## Order of work
+
+```
+AI-02 → AI-03 → AI-04 → AI-05 → AI-06 → AI-07 → AI-08 → AI-09 → AI-10 → AI-12 → AI-13
+                     └──────────── AI-11 (design system) runs alongside from AI-04 ───────────┘
+```
+
+- **Why AI-11 runs alongside:** it starts once there are real AI screens to design. The tokens and themes come first, so new screens aren't built twice.
+- **Why AI-02 comes first:** it is the base that every later milestone uses.
+
+## Each milestone follows this sequence
+
+UI → validation → API → authentication → authorisation → business logic → database → response → UI update → tests → documentation → commit.
+
+## Rules carried over from the existing build
+
+- The Next.js test suite (47 tests) must pass before and after every milestone.
+- No dashboard shows a number that doesn't come from a database query.
+- With no LLM key configured, the UI says "Development mode: no language model connected", never a fabricated answer.
+- Nothing is committed or pushed without the product owner's go-ahead.
+
+## Decisions (2026-12-09)
+
+1. **pgvector:** the single dev database now runs in Docker (`pgvector/pgvector:pg16`) on port 5434. Data was copied by `pg_dump`/`pg_restore`, and row counts were verified equal. The previous instance is untouched; `.env.native-backup` holds the old connection settings.
+2. **Downloads:** approved: Docker images, Python packages, CPU PyTorch and an embedding model.
+3. **Providers:** adapters for Gemini (free tier), xAI Grok and OpenAI, with keys supplied by the product owner in `.env`.
+   - With no key, the app runs in development mode.
+   - Personal data is never sent to a provider unless `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=true`. That should stay `false` until a DPDP purpose and consent basis is recorded, and always on free tiers, which may use prompts to improve the provider's models.
+
+## Local ports
+
+| Service | Port |
+|---|---|
+| Next.js | 3000 |
+| FastAPI | 8010 |
+| PostgreSQL (pgvector) | 5434 |
+| Redis | 6381 |
+
+Ports 5432, 5433, 6379, 6380, 8000 and 8001 are used by other projects on this machine.

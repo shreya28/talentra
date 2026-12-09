@@ -9,6 +9,15 @@ export function proxy(req: NextRequest) {
   const hasSession = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
   const { pathname, search } = req.nextUrl;
 
+  if (pathname.startsWith("/api/v1/")) {
+    // Requests forwarded to the AI backend: a browser must never be able to present the
+    // service-to-service token, and every request gets a trace id the backend logs.
+    const headers = new Headers(req.headers);
+    headers.delete("x-internal-token");
+    if (!headers.get("x-request-id")) headers.set("x-request-id", crypto.randomUUID().replaceAll("-", ""));
+    return NextResponse.next({ request: { headers } });
+  }
+
   if (pathname.startsWith("/app") && !hasSession) {
     const url = req.nextUrl.clone();
     url.pathname = "/sign-in";
@@ -27,5 +36,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/sign-in", "/register"],
+  matcher: ["/app/:path*", "/sign-in", "/register", "/api/v1/:path*"],
 };
