@@ -28,6 +28,9 @@ RUN pip install -r requirements-docs.txt
 ARG LOCAL_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2
 RUN HF_HUB_OFFLINE=0 python -c "from sentence_transformers import CrossEncoder as C; C('${LOCAL_RERANKER_MODEL}', device='cpu')"  && chmod -R a+rX /opt/hf-cache
 
+COPY requirements-agents.txt ./
+RUN pip install -r requirements-agents.txt
+
 COPY . .
 
 # Never run as root.

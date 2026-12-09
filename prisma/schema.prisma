@@ -635,6 +635,8 @@ model UserAccount {
   ticketMessages         SupportTicketMessage[]
 
   ragEvaluations RagEvaluation[]
+  aiExecutions   AiAgentExecution[] @relation("AiExecutionUser")
+  aiApprovals    AiApproval[]       @relation("AiApprovalDecidedBy")
 
   @@index([roleId, status])
   @@index([createdAt])
@@ -1372,6 +1374,7 @@ model Interview {
   interviewerId   String?         @map("interviewer_id") @db.Uuid
   scheduledById   String          @map("scheduled_by_id") @db.Uuid
   status          InterviewStatus @default(scheduled)
+  preparation     Json? // interview kit saved after a person approved it (AI-07)
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -2259,4 +2262,132 @@ model CandidateMatch {
   @@unique([jobRequirementId, candidateProfileId])
   @@index([jobRequirementId, score(sort: Desc)])
   @@map("candidate_match")
+}
+
+// ─────────── AI agents (AI-07) ───────────
+
+enum AiExecutionStatus {
+  queued
+  running
+  awaiting_approval
+  succeeded
+  failed
+  refused // the caller may not run this agent, or the request was out of scope
+  cancelled
+
+  @@map("ai_execution_status")
+}
+
+enum AiStepStatus {
+  succeeded
+  failed
+  skipped
+
+  @@map("ai_step_status")
+}
+
+enum AiApprovalStatus {
+  pending
+  approved
+  rejected
+  executed
+  expired
+
+  @@map("ai_approval_status")
+}
+
+/// One agent run. `state` is the checkpoint a run resumes from after an approval.
+model AiAgentExecution {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  agent          String            @db.VarChar(40)
+  userId         String            @map("user_id") @db.Uuid
+  organisationId String?           @map("organisation_id") @db.Uuid
+  status         AiExecutionStatus @default(queued)
+  request        String?           @db.VarChar(1000)
+  input          Json
+  state          Json?
+  output         Json?
+  routedBy       String?           @map("routed_by") @db.VarChar(20) // explicit | rules | model
+  errorCode      String?           @map("error_code") @db.VarChar(60)
+  errorMessage   String?           @map("error_message") @db.VarChar(500)
+  stepCount      Int               @default(0) @map("step_count")
+  inputTokens    Int               @default(0) @map("input_tokens")
+  outputTokens   Int               @default(0) @map("output_tokens")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt      DateTime?         @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?         @map("finished_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      UserAccount            @relation("AiExecutionUser", fields: [userId], references: [id], onDelete: Cascade)
+  steps     AiAgentExecutionStep[]
+  tools     AiToolExecution[]
+  approvals AiApproval[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, updatedAt])
+  @@map("ai_agent_execution")
+}
+
+/// One graph node that ran, in order. These rows are what the live stream sends.
+model AiAgentExecutionStep {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  executionId String       @map("execution_id") @db.Uuid
+  seq         Int
+  node        String       @db.VarChar(60)
+  status      AiStepStatus
+  summary     String       @db.VarChar(500)
+  detail      Json?
+  durationMs  Int          @default(0) @map("duration_ms")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution AiAgentExecution  @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  tools     AiToolExecution[]
+
+  @@unique([executionId, seq])
+  @@map("ai_agent_execution_step")
+}
+
+model AiToolExecution {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  executionId   String       @map("execution_id") @db.Uuid
+  stepId        String?      @map("step_id") @db.Uuid
+  tool          String       @db.VarChar(60)
+  arguments     Json
+  status        AiStepStatus
+  resultSummary String?      @map("result_summary") @db.VarChar(500)
+  attempts      Int          @default(1)
+  errorCode     String?      @map("error_code") @db.VarChar(60)
+  durationMs    Int          @default(0) @map("duration_ms")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution AiAgentExecution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  step      AiAgentExecutionStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([executionId])
+  @@map("ai_tool_execution")
+}
+
+/// A consequential action an agent proposed. Nothing happens until a person with the
+/// required permission approves it.
+model AiApproval {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  executionId        String           @map("execution_id") @db.Uuid
+  kind               String           @db.VarChar(30) // shortlist | outreach | interview_preparation
+  status             AiApprovalStatus @default(pending)
+  requiredPermission String           @map("required_permission") @db.VarChar(60)
+  summary            String           @db.VarChar(500)
+  payload            Json
+  result             Json?
+  decidedById        String?          @map("decided_by_id") @db.Uuid
+  decidedAt          DateTime?        @map("decided_at") @db.Timestamptz(6)
+  decisionNote       String?          @map("decision_note") @db.VarChar(500)
+  expiresAt          DateTime         @map("expires_at") @db.Timestamptz(6)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  execution AiAgentExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  decidedBy UserAccount?     @relation("AiApprovalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([executionId])
+  @@index([status, expiresAt])
+  @@map("ai_approval")
 }

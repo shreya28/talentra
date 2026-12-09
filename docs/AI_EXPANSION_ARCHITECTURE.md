@@ -365,5 +365,84 @@ An unchanged document is skipped. Rejected files fail with a stable code and a p
 **Not yet done:**
 
 - No validation against real hiring outcomes.
-- No candidate-facing view (planned with the career agent in AI-07).
+- No candidate-facing score view. The AI-07 career agent shows candidates their matches to open jobs.
 - No relocation or work-type preferences: the schema has none, so location uses city and state only.
+
+## 17. Implementation notes (AI-07)
+
+**Migration** `20261209200000_ai_agents`:
+
+- `ai_agent_execution`: one run, holding its status, input, checkpointed state, report and token counts.
+- `ai_agent_execution_step`: one row per finished step, numbered from 1.
+- `ai_tool_execution`: each tool call, with ids and options as arguments, the attempt count and the outcome.
+- `ai_approval`: what a person was asked to approve, the decision, who made it and when, and the result.
+- `interview.preparation`: a saved interview kit.
+
+A check constraint makes every decided approval record who decided and when.
+
+**Runtime** (`app/agents/runtime.py`):
+
+- Each agent is a LangGraph `StateGraph` with a typed Pydantic state and named nodes in a fixed order.
+- Checkpoints are stored in `ai_agent_execution.state`, which Prisma owns. LangGraph's own Postgres checkpointer is not used, because it would create tables outside the schema.
+- Each finished node is written in its own transaction, so the live stream can show it straight away.
+- Limits for every run (settings): at most 12 steps (`AGENT_MAX_STEPS`), 120 seconds (`AGENT_TIMEOUT_SECONDS`) and 20,000 model tokens (`AGENT_MAX_TOKENS`).
+- Tools retry transient errors with exponential backoff. Permission refusals and bad input are never retried.
+- Model calls go through the AI-03 client with every guard in place. When no model is connected, personal data is blocked, or the budget is spent, the agent uses wording from a template and says so in the report.
+
+**Orchestrator** (`app/agents/service.py`):
+
+- An explicit agent choice wins.
+- Otherwise the request text is classified by the model when one is connected and policy allows. The text is the user's own and may name people, so it counts as personal data, and with `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=false` the keyword rules decide instead.
+- Unclear requests are refused rather than guessed.
+- The chosen agent is then permission-checked. A refusal is stored as a `refused` run and audited as `denied`; the request never falls back to another, more privileged agent.
+- Runs execute in the worker (`talentra.agents.run`). Before each run and each resume, the principal is rebuilt from the database (`load_user_principal`), so a suspension or role change since queuing stops the run.
+
+**The six agents:**
+
+| Agent | Who | Steps | Human gate |
+|---|---|---|---|
+| Recruitment | `application:manage` (jobs they work) | Job check, refresh match scores, rank applicants, evidence, propose a shortlist | Shortlist |
+| Career | Candidates (own data) | Own profile, open jobs near the profile scored with the AI-06 scorer, skill gaps, next steps | None |
+| Interview | `interview:manage` | Application check, questions from the job (non-personal, so the model may write them), summary of structured feedback | Save the kit to the scheduled interview |
+| Sourcing | `candidate:search` | Job check, searchable open-to-work non-applicants (AI-06 suggestions), outreach draft from job details only | Queue outreach |
+| Workforce | Employers and account admins (own organisation), platform admins (platform) | Funnel, skill demand against supply, whether there is enough history to forecast | None |
+| Platform operations | Platform admins | Audit, failed sign-ins, indexing, match backlog and AI usage over 24 hours and 7 days, with anomaly rules | None, read-only |
+
+Every agent returns the same report shape: metrics, tables, lists and text, plus notes and `generatedBy`, which is `data`, `model` or `template`. The UI renders it without agent-specific code.
+
+**Approvals:**
+
+- A run that needs approval is checkpointed as `awaiting_approval`. Only the person who started it, or a platform admin, with the approval's permission, may decide.
+- Outreach and interview kits are carried out in the backend, after scope is checked again for the approver. A candidate who has since blocked the organisation or changed visibility is dropped.
+- A shortlist is carried out by the approver's browser through the existing status endpoint, so there is one implementation of the state machine, history, notifications and audit. The backend then checks each application's actual status and records what moved.
+- After a decision the run resumes from its checkpoint and records the outcome.
+- Approvals expire after `AGENT_APPROVAL_TTL_HOURS` (72), and the run is closed. A crashed worker's runs are failed as `interrupted`.
+- Approved outreach becomes an `outreach_batch` with status `queued`, recipients `pending` and 0 credits. Delivery is not built, so nothing is sent [CONFIRM: outreach delivery channel and credit pricing].
+
+**API** (`/api/v1/agents`):
+
+- `GET /agents`: the agents your role may run, and whether a model is connected. Vendor and model names are not shown.
+- `POST /executions`: start a run.
+- `GET /executions` and `GET /executions/{id}`: your runs, with steps, tool calls and approvals.
+- `GET /executions/{id}/events`: server-sent events, polled from the steps table every 0.5 s, with resume support through `Last-Event-ID`.
+- `POST /executions/{id}/cancel`.
+- `GET /approvals`, `POST /approvals/{id}/decision` and `POST /approvals/{id}/complete`.
+
+**Streaming through Next.js:** the `/api/v1` rewrite compresses responses, which buffered the whole stream until the run ended. Event streams now carry `Cache-Control: no-store, no-transform`, so the proxy passes them through as they arrive; a test checks the header. Measured through `localhost:3000`, steps arrived at 250, 800 and 1,279 ms rather than all at once.
+
+**UI:** AI Intelligence (`/app/intelligence`) has:
+
+- the agent list for your role;
+- a form for each agent, with job and application pickers limited to records you may work;
+- "Let Talentra choose" routing;
+- the live step list;
+- the approval panel, with outreach preview, shortlist names and scores, and expiry;
+- the report and recent runs.
+
+**Not yet done:**
+
+- `ai_conversation` and `ai_message` (gap B3): agents run as single requests, with no chat history.
+- Outreach delivery and credits.
+- Forecasting (AI-09). The workforce agent only states whether there is enough history.
+- Long first runs: the first sourcing run after a worker restart took 26 s, mostly embedding skill names on the CPU.
+

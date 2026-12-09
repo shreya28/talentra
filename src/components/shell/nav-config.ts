@@ -11,6 +11,7 @@ const candidate: NavSection[] = [
     { label: "Find jobs", href: "/app/jobs", icon: "search" },
     { label: "Applications", href: "/app/applications", icon: "send" },
     { label: "Saved jobs", href: "/app/saved", icon: "bookmark" },
+    { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
   ] },
   { title: "Profile", items: [
     { label: "My profile", href: "/app/profile", icon: "user-round" },
@@ -28,6 +29,7 @@ const employer: NavSection[] = [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
+    { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
     { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
   ] },
   { title: "Hiring", items: [
@@ -47,6 +49,7 @@ const recruiter: NavSection[] = [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Assigned jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
+    { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
     { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
     { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
@@ -57,6 +60,7 @@ const consultant: NavSection[] = [
   { items: [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Open requirements", href: "/app/employer/jobs", icon: "briefcase" },
+    { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
     { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox", ready: false },
     { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
@@ -78,6 +82,7 @@ const admin: NavSection[] = [
     { label: "Users", href: "/app/admin/users", icon: "users" },
     { label: "Organisations", href: "/app/admin/organisations", icon: "building-2", ready: false },
     { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
+    { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
   ] },
   { title: "Governance", items: [
     { label: "Audit trail", href: "/app/admin/audit", icon: "scroll-text" },

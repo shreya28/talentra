@@ -120,3 +120,13 @@ def match_score_job_task(self, job_id: str, force: bool = False) -> dict:
         return run_async(lambda: score_job(UUID(job_id), force=force))
     except Exception as exc:
         raise self.retry(exc=exc, countdown=min(300, 15 * 2 ** self.request.retries)) from exc
+
+
+@celery.task(name="talentra.agents.run", bind=True, max_retries=0, acks_late=True)
+def agent_run_task(self, execution_id: str) -> dict:
+    """Runs (or resumes) one agent execution. Claiming is atomic, so a duplicate delivery is skipped."""
+    from uuid import UUID
+
+    from app.agents.service import run_execution
+
+    return {"status": run_async(lambda: run_execution(UUID(execution_id)))}

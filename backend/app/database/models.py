@@ -39,6 +39,15 @@ ApplicationStatus = pg_enum(
 AuditOutcome = pg_enum("audit_outcome", "success", "denied", "failure")
 AiCallStatus = pg_enum("ai_call_status", "success", "error", "blocked")
 RagDocumentStatus = pg_enum("rag_document_status", "pending", "processing", "ready", "failed")
+MemberRole = pg_enum("member_role", "account_admin", "employer", "recruiter", "consultant", "placement_officer")
+AiExecutionStatus = pg_enum("ai_execution_status", "queued", "running", "awaiting_approval", "succeeded", "failed",
+                            "refused", "cancelled")
+AiStepStatus = pg_enum("ai_step_status", "succeeded", "failed", "skipped")
+AiApprovalStatus = pg_enum("ai_approval_status", "pending", "approved", "rejected", "executed", "expired")
+InterviewStatus = pg_enum("interview_status", "scheduled", "completed", "cancelled", "no_show")
+Recommendation = pg_enum("recommendation", "strong_yes", "yes", "neutral", "no", "strong_no")
+OutreachStatus = pg_enum("outreach_status", "draft", "queued", "sent", "failed")
+DeliveryStatus = pg_enum("delivery_status", "pending", "sent", "delivered", "failed", "opened")
 RagJobStatus = pg_enum("rag_job_status", "queued", "running", "succeeded", "failed", "skipped")
 EMBEDDING_DIMENSIONS = 384  # width of rag_chunk.embedding; must equal settings.embedding_dimensions
 
@@ -79,6 +88,7 @@ class OrganisationMember(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     organisation_id: Mapped[uuid.UUID] = mapped_column(UUID)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_account.id"))
+    member_role: Mapped[str] = mapped_column(MemberRole)
     is_active: Mapped[bool] = mapped_column(Boolean)
     joined_at: Mapped[datetime] = mapped_column(Tz)
 
@@ -407,3 +417,125 @@ class CandidateMatch(Base):
     scorer_version: Mapped[str] = mapped_column(String(20))
     inputs_hash: Mapped[str] = mapped_column(String(64))
     computed_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiAgentExecution(Base):
+    __tablename__ = "ai_agent_execution"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    agent: Mapped[str] = mapped_column(String(40))
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    status: Mapped[str] = mapped_column(AiExecutionStatus)
+    request: Mapped[str | None] = mapped_column(String(1000))
+    input: Mapped[dict] = mapped_column(JSONB)
+    state: Mapped[dict | None] = mapped_column(JSONB)
+    output: Mapped[dict | None] = mapped_column(JSONB)
+    routed_by: Mapped[str | None] = mapped_column(String(20))
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    step_count: Mapped[int] = mapped_column(Integer)
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+    started_at: Mapped[datetime | None] = mapped_column(Tz)
+    finished_at: Mapped[datetime | None] = mapped_column(Tz)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiAgentExecutionStep(Base):
+    __tablename__ = "ai_agent_execution_step"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    execution_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    seq: Mapped[int] = mapped_column(Integer)
+    node: Mapped[str] = mapped_column(String(60))
+    status: Mapped[str] = mapped_column(AiStepStatus)
+    summary: Mapped[str] = mapped_column(String(500))
+    detail: Mapped[dict | None] = mapped_column(JSONB)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiToolExecution(Base):
+    __tablename__ = "ai_tool_execution"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    execution_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    step_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    tool: Mapped[str] = mapped_column(String(60))
+    arguments: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(AiStepStatus)
+    result_summary: Mapped[str | None] = mapped_column(String(500))
+    attempts: Mapped[int] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiApproval(Base):
+    __tablename__ = "ai_approval"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    execution_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    kind: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(AiApprovalStatus)
+    required_permission: Mapped[str] = mapped_column(String(60))
+    summary: Mapped[str] = mapped_column(String(500))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    result: Mapped[dict | None] = mapped_column(JSONB)
+    decided_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    decided_at: Mapped[datetime | None] = mapped_column(Tz)
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    expires_at: Mapped[datetime] = mapped_column(Tz)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class Interview(Base):
+    __tablename__ = "interview"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    application_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    round: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(150))
+    scheduled_at: Mapped[datetime] = mapped_column(Tz)
+    status: Mapped[str] = mapped_column(InterviewStatus)
+    preparation: Mapped[dict | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class InterviewFeedback(Base):
+    __tablename__ = "interview_feedback"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    interview_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    author_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    rating: Mapped[int] = mapped_column(Integer)
+    recommendation: Mapped[str] = mapped_column(Recommendation)
+    strengths: Mapped[str | None] = mapped_column(Text)
+    concerns: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class OutreachBatch(Base):
+    __tablename__ = "outreach_batch"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    sender_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    job_requirement_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(OutreachStatus)
+    credits_consumed: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class OutreachRecipient(Base):
+    __tablename__ = "outreach_recipient"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    outreach_batch_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    delivery_status: Mapped[str] = mapped_column(DeliveryStatus)
+
+
+class LoginEvent(Base):
+    __tablename__ = "login_event"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    succeeded: Mapped[bool] = mapped_column(Boolean)
+    reason: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(Tz)

@@ -1,0 +1,2 @@
+# Agent runtime (AI-07). Separate layer so the ML layers stay cached.
+langgraph==1.3.*

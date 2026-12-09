@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     rerank_candidates: int = 30  # fused results passed to the reranker
     rag_sync_interval_seconds: int = 120
     match_sync_interval_seconds: int = 180
+    # Agents (AI-07): hard limits for every run.
+    agent_max_steps: int = 12
+    agent_timeout_seconds: int = 120
+    agent_max_tokens: int = 20_000  # model tokens (input + output) one run may use
+    agent_approval_ttl_hours: int = 72
 
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).

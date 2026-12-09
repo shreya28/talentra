@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 
-from app.api.v1 import ai, documents, health, match, me, rag, recruitment
+from app.api.v1 import agents, ai, documents, health, match, me, rag, recruitment
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var, user_id_var
@@ -62,7 +62,9 @@ def create_app() -> FastAPI:
         response = await call_next(request)
         elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
         response.headers["X-Request-ID"] = rid
-        response.headers["Cache-Control"] = "no-store"
+        # no-transform keeps proxies (the Next.js rewrite) from compressing, and so buffering, live streams.
+        streaming = response.headers.get("content-type", "").startswith("text/event-stream")
+        response.headers["Cache-Control"] = "no-store, no-transform" if streaming else "no-store"
         log.info(
             "request",
             extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code, "ms": elapsed_ms}},
@@ -78,6 +80,7 @@ def create_app() -> FastAPI:
     scoped.include_router(documents.router)
     scoped.include_router(rag.router)
     scoped.include_router(match.router)
+    scoped.include_router(agents.router)
     v1.include_router(scoped)
     app.include_router(v1)
     return app

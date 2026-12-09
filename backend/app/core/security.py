@@ -11,6 +11,7 @@ import hmac
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from fastapi import Depends, Request
 from sqlalchemy import select
@@ -45,6 +46,9 @@ def assert_same_origin(request: Request) -> None:
         raise ApiError("FORBIDDEN", "Cross-origin request rejected")
 
 
+BACKGROUND_SESSION = UUID(int=0)  # marks a principal built for background work, not a browser session
+
+
 async def load_session_user(db: AsyncSession, token: str) -> SessionUser | None:
     row = (
         await db.execute(
@@ -61,7 +65,24 @@ async def load_session_user(db: AsyncSession, token: str) -> SessionUser | None:
         return None
     if user.status != "active" or user.deleted_at is not None:
         return None
+    return await _principal(db, user, role_code, session_id)
 
+
+async def load_user_principal(db: AsyncSession, user_id: UUID) -> SessionUser | None:
+    """The same principal a sign-in would produce, for work that runs without a request (agent runs
+    in the worker). None when the account is no longer active, so queued work cannot outlive a
+    suspension."""
+    row = (await db.execute(select(UserAccount, Role.code).join(Role, Role.id == UserAccount.role_id)
+                            .where(UserAccount.id == user_id))).first()
+    if row is None:
+        return None
+    user, role_code = row
+    if user.status != "active" or user.deleted_at is not None:
+        return None
+    return await _principal(db, user, role_code, BACKGROUND_SESSION)
+
+
+async def _principal(db: AsyncSession, user: UserAccount, role_code: str, session_id: UUID) -> SessionUser:
     org_id = await db.scalar(
         select(OrganisationMember.organisation_id)
         .where(OrganisationMember.user_id == user.id, OrganisationMember.is_active.is_(True))
