@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     agent_timeout_seconds: int = 120
     agent_max_tokens: int = 20_000  # model tokens (input + output) one run may use
     agent_approval_ttl_hours: int = 72
+    # Data pipelines (AI-08): how often the scheduler checks for due pipelines, and the default interval.
+    pipeline_check_interval_seconds: int = 300
+    pipeline_default_schedule_seconds: int = 900
 
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).

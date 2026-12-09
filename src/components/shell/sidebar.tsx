@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Award, Ban, Bell, Bookmark, Briefcase, Building2, Calendar, ChartLine, Database, FileSignature, FileText,
-  GraduationCap, Inbox, Kanban, LayoutDashboard, Megaphone, ScrollText, Search, Send, ShieldCheck, Sparkles, UserRound, Users, Wallet,
+  GraduationCap, Inbox, Kanban, LayoutDashboard, Megaphone, ScrollText, Search, Send, ShieldCheck, Sparkles, UserRound, Users, Wallet, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -15,7 +15,7 @@ const ICONS: Record<string, LucideIcon> = {
   award: Award, ban: Ban, bell: Bell, bookmark: Bookmark, briefcase: Briefcase, "building-2": Building2, calendar: Calendar,
   "chart-line": ChartLine, database: Database, "file-signature": FileSignature, "file-text": FileText, "graduation-cap": GraduationCap,
   inbox: Inbox, kanban: Kanban, "layout-dashboard": LayoutDashboard, megaphone: Megaphone, "scroll-text": ScrollText, search: Search,
-  send: Send, "shield-check": ShieldCheck, sparkles: Sparkles, "user-round": UserRound, users: Users, wallet: Wallet,
+  send: Send, "shield-check": ShieldCheck, sparkles: Sparkles, "user-round": UserRound, users: Users, wallet: Wallet, workflow: Workflow,
 };
 
 export function Sidebar({ sections, roleLabel, orgName, onNavigate }: { sections: NavSection[]; roleLabel: string; orgName?: string | null; onNavigate?: () => void }) {

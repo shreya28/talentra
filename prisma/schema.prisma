@@ -635,8 +635,10 @@ model UserAccount {
   ticketMessages         SupportTicketMessage[]
 
   ragEvaluations RagEvaluation[]
-  aiExecutions   AiAgentExecution[] @relation("AiExecutionUser")
-  aiApprovals    AiApproval[]       @relation("AiApprovalDecidedBy")
+  aiExecutions   AiAgentExecution[]      @relation("AiExecutionUser")
+  aiApprovals    AiApproval[]            @relation("AiApprovalDecidedBy")
+  pipelineRuns   DataPipelineExecution[] @relation("DataPipelineTriggeredBy")
+  qualityReviews DataQualityIssue[]      @relation("DataQualityResolvedBy")
 
   @@index([roleId, status])
   @@index([createdAt])
@@ -2390,4 +2392,115 @@ model AiApproval {
   @@index([executionId])
   @@index([status, expiresAt])
   @@map("ai_approval")
+}
+
+// ───────────────────────────── Data engineering (AI-08) ─────────────────────────────
+// Pipeline definitions live in code (backend/app/data_engineering); these tables record what ran,
+// what was rejected or flagged, and how far each pipeline has read. The warehouse itself is the
+// `analytics` schema, created by raw SQL in migration 20261210090000_data_pipelines.
+
+enum DataPipelineStatus {
+  running
+  succeeded
+  succeeded_with_issues
+  failed
+
+  @@map("data_pipeline_status")
+}
+
+enum DataQualitySeverity {
+  error // the record was rejected and not loaded
+  warning // the record was loaded and flagged
+
+  @@map("data_quality_severity")
+}
+
+enum DataQualityStatus {
+  open
+  resolved
+  ignored
+
+  @@map("data_quality_status")
+}
+
+model DataPipeline {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  code            String   @unique @db.VarChar(60)
+  name            String   @db.VarChar(120)
+  description     String   @db.VarChar(500)
+  targetTable     String   @map("target_table") @db.VarChar(80)
+  scheduleSeconds Int      @map("schedule_seconds")
+  isEnabled       Boolean  @default(true) @map("is_enabled")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  executions DataPipelineExecution[]
+  issues     DataQualityIssue[]
+  watermark  DataIngestionWatermark?
+
+  @@map("data_pipeline")
+}
+
+model DataPipelineExecution {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  pipelineId    String             @map("pipeline_id") @db.Uuid
+  status        DataPipelineStatus @default(running)
+  trigger       String             @db.VarChar(20) // schedule | manual
+  fullRefresh   Boolean            @default(false) @map("full_refresh")
+  triggeredById String?            @map("triggered_by_id") @db.Uuid
+  watermarkFrom DateTime?          @map("watermark_from") @db.Timestamptz(6)
+  watermarkTo   DateTime?          @map("watermark_to") @db.Timestamptz(6)
+  rowsExtracted Int                @default(0) @map("rows_extracted")
+  rowsLoaded    Int                @default(0) @map("rows_loaded")
+  rowsRejected  Int                @default(0) @map("rows_rejected")
+  rowsFlagged   Int                @default(0) @map("rows_flagged")
+  rowsRemoved   Int                @default(0) @map("rows_removed")
+  stageMs       Json?              @map("stage_ms")
+  errorMessage  String?            @map("error_message") @db.VarChar(500)
+  startedAt     DateTime           @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt    DateTime?          @map("finished_at") @db.Timestamptz(6)
+
+  pipeline    DataPipeline       @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  triggeredBy UserAccount?       @relation("DataPipelineTriggeredBy", fields: [triggeredById], references: [id], onDelete: SetNull)
+  issues      DataQualityIssue[]
+
+  @@index([pipelineId, startedAt(sort: Desc)])
+  @@index([status, startedAt])
+  @@map("data_pipeline_execution")
+}
+
+model DataQualityIssue {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  pipelineId   String              @map("pipeline_id") @db.Uuid
+  executionId  String              @map("execution_id") @db.Uuid
+  rule         String              @db.VarChar(80)
+  severity     DataQualitySeverity
+  entityType   String              @map("entity_type") @db.VarChar(60)
+  entityId     String              @map("entity_id") @db.Uuid
+  message      String              @db.VarChar(500)
+  details      Json?
+  status       DataQualityStatus   @default(open)
+  resolvedById String?             @map("resolved_by_id") @db.Uuid
+  resolvedAt   DateTime?           @map("resolved_at") @db.Timestamptz(6)
+  resolution   String?             @db.VarChar(500)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pipeline   DataPipeline          @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  execution  DataPipelineExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  resolvedBy UserAccount?          @relation("DataQualityResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([pipelineId, status, severity])
+  @@index([entityType, entityId])
+  @@map("data_quality_issue")
+}
+
+model DataIngestionWatermark {
+  pipelineId String   @id @map("pipeline_id") @db.Uuid
+  source     String   @db.VarChar(80)
+  value      DateTime @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pipeline DataPipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+
+  @@map("data_ingestion_watermark")
 }

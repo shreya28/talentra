@@ -130,3 +130,21 @@ def agent_run_task(self, execution_id: str) -> dict:
     from app.agents.service import run_execution
 
     return {"status": run_async(lambda: run_execution(UUID(execution_id)))}
+
+
+@celery.task(name="talentra.pipelines.run_due", bind=True, max_retries=0)
+def pipelines_run_due_task(self) -> dict:
+    """Runs pipelines whose interval has passed. Each pipeline holds a lock, so overlapping ticks skip."""
+    from app.data_engineering.service import run_due
+
+    return run_async(run_due)
+
+
+@celery.task(name="talentra.pipelines.run", bind=True, max_retries=0)
+def pipelines_run_task(self, codes: list[str], full: bool = False, user_id: str | None = None) -> dict:
+    from uuid import UUID
+
+    from app.data_engineering.service import check_codes, run_now
+
+    return run_async(lambda: run_now(check_codes(codes), full, UUID(user_id) if user_id else None))
+

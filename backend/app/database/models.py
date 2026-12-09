@@ -40,6 +40,9 @@ AuditOutcome = pg_enum("audit_outcome", "success", "denied", "failure")
 AiCallStatus = pg_enum("ai_call_status", "success", "error", "blocked")
 RagDocumentStatus = pg_enum("rag_document_status", "pending", "processing", "ready", "failed")
 MemberRole = pg_enum("member_role", "account_admin", "employer", "recruiter", "consultant", "placement_officer")
+DataPipelineStatus = pg_enum("data_pipeline_status", "running", "succeeded", "succeeded_with_issues", "failed")
+DataQualitySeverity = pg_enum("data_quality_severity", "error", "warning")
+DataQualityStatus = pg_enum("data_quality_status", "open", "resolved", "ignored")
 AiExecutionStatus = pg_enum("ai_execution_status", "queued", "running", "awaiting_approval", "succeeded", "failed",
                             "refused", "cancelled")
 AiStepStatus = pg_enum("ai_step_status", "succeeded", "failed", "skipped")
@@ -539,3 +542,64 @@ class LoginEvent(Base):
     succeeded: Mapped[bool] = mapped_column(Boolean)
     reason: Mapped[str | None] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class DataPipeline(Base):
+    __tablename__ = "data_pipeline"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    code: Mapped[str] = mapped_column(String(60))
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(500))
+    target_table: Mapped[str] = mapped_column(String(80))
+    schedule_seconds: Mapped[int] = mapped_column(Integer)
+    is_enabled: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class DataPipelineExecution(Base):
+    __tablename__ = "data_pipeline_execution"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    pipeline_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    status: Mapped[str] = mapped_column(DataPipelineStatus)
+    trigger: Mapped[str] = mapped_column(String(20))
+    full_refresh: Mapped[bool] = mapped_column(Boolean)
+    triggered_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    watermark_from: Mapped[datetime | None] = mapped_column(Tz)
+    watermark_to: Mapped[datetime | None] = mapped_column(Tz)
+    rows_extracted: Mapped[int] = mapped_column(Integer)
+    rows_loaded: Mapped[int] = mapped_column(Integer)
+    rows_rejected: Mapped[int] = mapped_column(Integer)
+    rows_flagged: Mapped[int] = mapped_column(Integer)
+    rows_removed: Mapped[int] = mapped_column(Integer)
+    stage_ms: Mapped[dict | None] = mapped_column(JSONB)
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    started_at: Mapped[datetime] = mapped_column(Tz)
+    finished_at: Mapped[datetime | None] = mapped_column(Tz)
+
+
+class DataQualityIssue(Base):
+    __tablename__ = "data_quality_issue"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    pipeline_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    execution_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    rule: Mapped[str] = mapped_column(String(80))
+    severity: Mapped[str] = mapped_column(DataQualitySeverity)
+    entity_type: Mapped[str] = mapped_column(String(60))
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    message: Mapped[str] = mapped_column(String(500))
+    details: Mapped[dict | None] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(DataQualityStatus)
+    resolved_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    resolved_at: Mapped[datetime | None] = mapped_column(Tz)
+    resolution: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class DataIngestionWatermark(Base):
+    __tablename__ = "data_ingestion_watermark"
+    pipeline_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    source: Mapped[str] = mapped_column(String(80))
+    value: Mapped[datetime] = mapped_column(Tz)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+

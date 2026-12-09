@@ -446,3 +446,39 @@ Every agent returns the same report shape: metrics, tables, lists and text, plus
 - Forecasting (AI-09). The workforce agent only states whether there is enough history.
 - Long first runs: the first sourcing run after a worker restart took 26 s, mostly embedding skill names on the CPU.
 
+## 18. Implementation notes (AI-08)
+
+**Code:** `backend/app/data_engineering/` holds `framework.py` (the run loop), `pipelines.py` (the 11 pipelines) and `service.py` (scheduling, history, reviews). The API is `/api/v1/pipelines`; the page is `/app/admin/pipelines`. Both need `analytics:platform`, because the warehouse spans every organisation.
+
+**Schema:** migration `20261210090000_data_pipelines` adds the four records tables (gap B4) and creates the `analytics` schema in raw SQL. Prisma does not model `analytics`, so `migrate diff` stays clean. The warehouse has no foreign keys, so any pipeline can be re-run on its own.
+
+**Run loop** (`extract → validate → transform → load → monitor`):
+- **Extract** reads named columns only. No name, contact detail, gender, date of birth, institution, salary or free text reaches the warehouse; candidates appear by profile id with an experience band, the highest qualification level and skill ids. A test asserts these columns are absent.
+- **Validate** applies each pipeline's rules. An `error` rejects the record: it is not loaded, and an older copy is removed. A `warning` loads it and flags it. Each becomes a `data_quality_issue`, at most one open per rule and record (partial unique index). A record that passes on a later check has its issue resolved automatically.
+- **Load** is one transaction: idempotent upserts on natural keys, removal of rows whose source is gone, issues and the watermark.
+- **Monitor** records per-stage timings and the target's row count on the execution.
+- Every run, including failures, writes `data_pipeline_execution`. A failure records only the error type, never the message, and loads nothing.
+- One run per pipeline at a time (Postgres advisory lock); an overlapping run is skipped, not queued. A run still `running` after an hour is closed as failed ("interrupted").
+
+**Watermarks:** each pipeline reads rows changed after its watermark. The watermark is never moved past "extract start minus 5 minutes", so a row stamped just before a read but committed after it is read next time; older rows are not read again. Change detection includes child rows where they carry timestamps (status history for applications, feedback for interviews, skills and education for candidates). `job_requirement_skill` has no timestamp, so job skill edits are picked up when the job is saved or by the daily full refresh.
+
+**Schedule:** Celery beat calls `talentra.pipelines.run_due` every 5 minutes (`PIPELINE_CHECK_INTERVAL_SECONDS`). It runs each enabled pipeline whose interval (`schedule_seconds`, default 900) has passed, in dependency order, with a full refresh once a day. Prefect was not added: beat already runs the other schedules, and this needs no extra service. [CONFIRM: whether Prefect is still wanted]
+
+**Rules:**
+
+| Pipeline | Errors (rejected) | Warnings (flagged) |
+|---|---|---|
+| Jobs | minimum experience above maximum | salary range inverted; published without a date; published without skills |
+| Candidates | experience negative or over 50 years; completion outside 0 to 100 | — |
+| Applications | applied in the future | stage missing from history; stage before application; joined before offer; joined without offer |
+| Hires | joined before applied | no joining move (status date used) |
+| Interviews | length outside 1 to 480 minutes; rating outside 1 to 5 | dated before application; completed without feedback |
+| Subscriptions | period ends before it starts | cancelled without a date |
+
+**Review:** an administrator can mark an open issue resolved or ignored, with a note; both are audited. Ignoring an error does not load the record; only a passing check does.
+
+**Not built:**
+- Prefect (see above).
+- Use of the warehouse: AI-09 (workforce intelligence) is its first reader. Nothing reads it yet.
+- `fact_recruiter_activity` counts audited actions only, because there is no other activity log; actions that are not audited are not counted.
+

@@ -86,6 +86,7 @@ const admin: NavSection[] = [
   ] },
   { title: "Governance", items: [
     { label: "Audit trail", href: "/app/admin/audit", icon: "scroll-text" },
+    { label: "Data pipelines", href: "/app/admin/pipelines", icon: "workflow" },
     { label: "Reference data", href: "/app/admin/master-data", icon: "database", ready: false },
     { label: "Restrictions", href: "/app/admin/restrictions", icon: "ban", ready: false },
   ] },
