@@ -1,0 +1,99 @@
+import type { Role } from "@/lib/auth/permissions";
+
+/** Icon names map to lucide components in the client sidebar (keeps this file server-safe). */
+export type NavItem = { label: string; href: string; icon: string; ready?: boolean };
+export type NavSection = { title?: string; items: NavItem[] };
+
+// `ready: false` items render as disabled "Not available yet" entries, never as dead links.
+const candidate: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Find jobs", href: "/app/jobs", icon: "search" },
+    { label: "Applications", href: "/app/applications", icon: "send" },
+    { label: "Saved jobs", href: "/app/saved", icon: "bookmark" },
+  ] },
+  { title: "Profile", items: [
+    { label: "My profile", href: "/app/profile", icon: "user-round" },
+    { label: "Resumes", href: "/app/resumes", icon: "file-text", ready: false },
+    { label: "Assessments", href: "/app/assessments", icon: "award", ready: false },
+  ] },
+  { title: "Account", items: [
+    { label: "Privacy & blocking", href: "/app/privacy", icon: "shield-check" },
+    { label: "Notifications", href: "/app/notifications", icon: "bell" },
+  ] },
+];
+
+const employer: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
+    { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
+    { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
+  ] },
+  { title: "Hiring", items: [
+    { label: "Interviews", href: "/app/employer/interviews", icon: "calendar", ready: false },
+    { label: "Offers", href: "/app/employer/offers", icon: "file-signature", ready: false },
+    { label: "Analytics", href: "/app/analytics", icon: "chart-line", ready: false },
+  ] },
+  { title: "Organisation", items: [
+    { label: "Company", href: "/app/organisation", icon: "building-2", ready: false },
+    { label: "Billing", href: "/app/billing", icon: "wallet", ready: false },
+    { label: "Notifications", href: "/app/notifications", icon: "bell" },
+  ] },
+];
+
+const recruiter: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Assigned jobs", href: "/app/employer/jobs", icon: "briefcase" },
+    { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
+    { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
+    { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
+    { label: "Notifications", href: "/app/notifications", icon: "bell" },
+  ] },
+];
+
+const consultant: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Open requirements", href: "/app/employer/jobs", icon: "briefcase" },
+    { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox", ready: false },
+    { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
+    { label: "Notifications", href: "/app/notifications", icon: "bell" },
+  ] },
+];
+
+const placement: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Students", href: "/app/students", icon: "graduation-cap", ready: false },
+    { label: "Opportunities", href: "/app/jobs", icon: "briefcase" },
+    { label: "Notifications", href: "/app/notifications", icon: "bell" },
+  ] },
+];
+
+const admin: NavSection[] = [
+  { items: [
+    { label: "Overview", href: "/app", icon: "layout-dashboard" },
+    { label: "Users", href: "/app/admin/users", icon: "users" },
+    { label: "Organisations", href: "/app/admin/organisations", icon: "building-2", ready: false },
+    { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
+  ] },
+  { title: "Governance", items: [
+    { label: "Audit trail", href: "/app/admin/audit", icon: "scroll-text" },
+    { label: "Reference data", href: "/app/admin/master-data", icon: "database", ready: false },
+    { label: "Restrictions", href: "/app/admin/restrictions", icon: "ban", ready: false },
+  ] },
+];
+
+export const NAV: Record<Role, NavSection[]> = {
+  super_admin: admin,
+  admin,
+  account_admin: employer,
+  employer,
+  recruiter,
+  consultant,
+  placement_officer: placement,
+  candidate,
+  guest: [{ items: [{ label: "Browse jobs", href: "/app/jobs", icon: "search" }] }],
+};

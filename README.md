@@ -1,0 +1,154 @@
+# Talentra
+
+Recruitment and talent-management platform for candidates, employers, recruiters, consultants, placement officers and platform administrators.
+
+> **Status:** development build. The foundation and the Candidate → Jobs → Applications flow work end to end against a real PostgreSQL database, with server-side access control and integration tests. Several modules are not built yet; see [docs/PLAN.md](docs/PLAN.md). It is **not** production-ready.
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix primitives · React Hook Form + Zod · TanStack Query · PostgreSQL 16 · Prisma 7 · Vitest
+
+## Getting started
+
+### 1. Prerequisites
+
+- Node.js 24
+- PostgreSQL 16, either installed natively or run with `docker compose up -d` using the included `docker-compose.yml` (bound to localhost only)
+
+### 2. Environment
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Fill in every value in `.env`. Never commit it. The required values are:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | App database, e.g. `postgresql://talentra:<password>@localhost:5432/talentra?schema=public` |
+| `TEST_DATABASE_URL` | Separate database for tests. Its name **must** end in `_test`; the test runner refuses anything else. |
+| `SESSION_SECRET` | 32+ random characters |
+| `APP_URL` | Origin the app is served from (used for the CSRF origin check) |
+| `UPLOAD_DIR` | Local folder for the development storage adapter |
+| `DEMO_PASSWORD` | Password given to every seeded demo account (10+ characters) |
+
+### 3. Database
+
+Create a role and two databases (as a PostgreSQL superuser):
+
+```sql
+CREATE ROLE talentra LOGIN CREATEDB PASSWORD '<from .env>';
+CREATE DATABASE talentra OWNER talentra;
+CREATE DATABASE talentra_test OWNER talentra;
+```
+
+Then apply the migrations and seed:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run db:migrate
+```
+
+```powershell
+npm run db:seed
+```
+
+There are two migrations. The first is the schema. The second holds the integrity rules Prisma cannot express: CHECK constraints, exactly-one-owner rules, partial unique indexes, trigram search indexes and append-only triggers on `audit_log` and `wallet_ledger_entry`. Their source of truth is `prisma/sql/constraints.sql`.
+
+> Because of those raw-SQL objects, `prisma migrate dev` may report drift and offer a reset after future schema changes. Create new migrations with `prisma migrate dev --create-only`, review the SQL, then run `npm run db:migrate`.
+
+### 4. Run
+
+```powershell
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Demo accounts
+
+The seed creates fictional organisations and people with reserved `.test` email addresses. Every account uses the `DEMO_PASSWORD` from your `.env`. The seed refuses to run when `NODE_ENV=production`.
+
+| Role | Email |
+|---|---|
+| Super admin | `superadmin@demo.talentra.test` |
+| Admin | `admin@demo.talentra.test` |
+| Employer (account admin) | `employer@demo.talentra.test` (also `employer2@` … `employer6@`) |
+| Recruiter | `recruiter@demo.talentra.test` (same company: `recruiter1-2@`; others `recruiterN-M@`) |
+| Consultant | `consultant@demo.talentra.test`, `consultant2@demo.talentra.test` |
+| Placement officer | `tpo@demo.talentra.test` |
+| Candidate | `candidate@demo.talentra.test` (119 more candidates are seeded) |
+
+Useful checks:
+
+- The demo candidate has blocked `recruiter1-2@`, which therefore cannot find or open that profile.
+- Recruiters see only jobs assigned to them, so `recruiter@` and `recruiter1-2@` see different job lists.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run typecheck` | Generates route types, then runs `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Integration tests (migrates and seeds `TEST_DATABASE_URL` first) |
+| `npm run db:migrate` | Apply pending migrations |
+| `npm run db:seed` | Seed reference data, plus demo data if not already present |
+| `npm run db:reset` | **Destructive:** drop all data, re-apply migrations, re-seed |
+| `npm run db:studio` | Prisma Studio |
+
+## Tests
+
+`npm test` runs 47 integration tests against the test database. They cover:
+
+- **Auth:** registration, duplicate emails, password rules, generic sign-in errors, lockout after five failures, suspended accounts, the device limit, and a concurrent-login race.
+- **Access control:** recruiter company and assignment scoping (denials audited), consultant restrictions (open jobs only, own submissions only), "Employers only" visibility hidden from consultants, user and organisation blocks.
+- **Admin user management:** suspension revokes sessions and is audited, reactivation lifts restrictions, administrators can't change their own status, and only a super admin can change an administrator (refusals audited).
+- **Profile strength:** always derived from stored data.
+- **Applications:** apply, duplicate applications, answer types, resume ownership, state-machine transitions, shortlist entries, candidate withdrawal, and job create/publish.
+- **Database:** append-only audit and ledger tables, wallet balance and salary checks, one primary resume, and secret redaction in audit metadata.
+
+## Project layout
+
+```
+prisma/            schema, migrations, seed, raw SQL constraints
+src/app/(auth)     sign-in and registration
+src/app/app        signed-in application (role-aware navigation)
+src/app/api        JSON API — { data, meta } or { error: { code, message, details } }
+src/server         domain services (applications, jobs, auth)
+src/lib/auth       sessions, passwords, permissions (RBAC), policy (row-level scoping)
+src/lib/api        route wrapper (CSRF origin check, error mapping), rate limiter, client
+src/components     UI primitives, app shell, brand
+tests/             Vitest integration tests
+docs/              plan and status, data model, scaling notes
+```
+
+## Security model
+
+- **Sessions:** opaque 256-bit tokens; only their SHA-256 hash is stored. Cookies are HttpOnly and SameSite=Lax (Secure in production). Sessions slide for 7 days. Device and session limits come from the user's licence seat.
+- **Passwords:** argon2id. Five failures lock the account for 15 minutes. Errors are generic, with uniform timing for unknown accounts. Login events store a hash of the email, never the address.
+- **Authorisation:** checked on the server for every request, through permission checks plus row-level policy functions. Records out of scope return 404 and the attempt is audited. Hiding UI is never relied on.
+- **CSRF:** every non-GET API request must carry a matching `Origin`.
+- **Audit:** sensitive actions write to an append-only `audit_log` (enforced by a database trigger). Secret-looking metadata keys are redacted.
+- **Data:** money uses `Decimal(18,2)` with a currency code. No card or bank credentials are stored. Payments use a `dev-sandbox` provider only.
+
+### Before production
+
+These are not done yet:
+
+- Choose and integrate real payment, email/SMS and object-storage providers; the adapters are development-only.
+- Replace the in-memory rate limiter with a shared store such as Redis.
+- Add password reset and email verification.
+- Complete a security review and add end-to-end tests.
+- Set up backups, monitoring and secret management for the hosting environment.
+- Add the legal entity name and legal pages (currently `[CONFIRM: legal entity]`).
+
+## Further reading
+
+- [docs/PLAN.md](docs/PLAN.md): decisions, milestones, done / pending / blocked
+- [docs/DATA_MODEL.md](docs/DATA_MODEL.md): entities by module and the rules the database enforces
+- [docs/SCALING.md](docs/SCALING.md): indexing, partitioning and multi-instance notes

@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+/*
+ * Talentra design tokens.
+ * Brand: midnight navy foundation, one indigo accent, cool neutrals. Status colours are
+ * reserved for meaning (success/warning/danger/info) and never used decoratively.
+ */
+@theme {
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* Brand: midnight navy */
+  --color-navy-950: #070b1a;
+  --color-navy-900: #0b1229;
+  --color-navy-850: #0f1733;
+  --color-navy-800: #131d3f;
+  --color-navy-700: #1c2852;
+  --color-navy-600: #2a3870;
+
+  /* Accent: refined indigo */
+  --color-brand-50: #eef1ff;
+  --color-brand-100: #dfe4ff;
+  --color-brand-200: #c4cdff;
+  --color-brand-300: #9eabfd;
+  --color-brand-400: #7a86f8;
+  --color-brand-500: #5b63f0;
+  --color-brand-600: #4747e2;
+  --color-brand-700: #3a39c4;
+  --color-brand-800: #31329e;
+  --color-brand-900: #2d307d;
+
+  /* Neutrals (cool slate) */
+  --color-ink-50: #f7f8fb;
+  --color-ink-100: #eff1f6;
+  --color-ink-150: #e6e9f0;
+  --color-ink-200: #dce0e9;
+  --color-ink-300: #c2c8d6;
+  --color-ink-400: #949cb0;
+  --color-ink-500: #6b7489;
+  --color-ink-600: #4f576b;
+  --color-ink-700: #3a4155;
+  --color-ink-800: #252b3b;
+  --color-ink-900: #151a27;
+
+  /* Semantic */
+  --color-success-50: #ecfdf3;
+  --color-success-600: #12825a;
+  --color-success-700: #0e6a49;
+  --color-warning-50: #fff8eb;
+  --color-warning-600: #b25e09;
+  --color-warning-700: #93480a;
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #d02c2c;
+  --color-danger-700: #ad2121;
+  --color-info-50: #eff6ff;
+  --color-info-600: #2563c9;
+
+  /* Surfaces & lines (semantic aliases used by components) */
+  --color-canvas: var(--color-ink-50);
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--color-ink-100);
+  --color-line: var(--color-ink-150);
+  --color-line-strong: var(--color-ink-200);
+  --color-fg: var(--color-ink-900);
+  --color-fg-muted: var(--color-ink-500);
+  --color-fg-subtle: var(--color-ink-400);
+
+  /* Radius scale: restrained, not pill-everything */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 12px 24px -6px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+  --shadow-focus: 0 0 0 3px rgb(91 99 240 / 0.25);
+
+  /* Motion: short and calm */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-soft);
+  --animate-slide-in-right: slide-in-right 220ms var(--ease-out-soft);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(16px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-radius: var(--radius-sm);
+  }
+  ::selection {
+    background: var(--color-brand-100);
+  }
+  /* Tabular numbers everywhere numbers are compared */
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
