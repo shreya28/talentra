@@ -37,7 +37,7 @@ This compares the existing code (`docs/EXISTING_ARCHITECTURE.md`) with the Talen
 ## D. Risks and constraints
 
 1. **Personal data and third-party LLMs (DPDP Act, 2023).** Sending candidate data to an external LLM is processing by a third party. Before any real provider is switched on, the purpose, the consent wording and the provider's data terms need a decision. Until then, real candidate data is never sent anywhere external.
-2. **Fairness.** Matching must not use protected or proxy attributes. The matching engine reads only skills, experience, qualifications, location and preferences. Name, gender, age, photo and institution prestige are excluded and tested for.
+2. **Fairness.** (Implemented in AI-06; see `AI_EXPANSION_ARCHITECTURE.md` §16.) Matching must not use protected or proxy attributes. The matching engine reads only skills, experience, qualifications, location and preferences. Name, gender, age, photo and institution prestige are excluded and tested for.
 3. **Thin history for forecasting.** The seed covers about 4 months of fictional data. Forecasts must show a data-availability state rather than invent trends.
 4. **Scale of the brief.** The brief spans many weeks of work. Milestones are delivered and verified one at a time, and `IMPLEMENTATION_ROADMAP.md` records the real status.
 5. **IP.** Prompts, model choices and agent internals are confidential. They stay server-side and are never shown to non-admin users.

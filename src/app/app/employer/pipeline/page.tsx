@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { PipelineBoard } from "./pipeline-board";
 import { JobPicker } from "./job-picker";
+import { SuggestedCandidates } from "./match-panels";
 
 export const metadata: Metadata = { title: "Pipeline" };
 
@@ -70,12 +71,21 @@ export default async function PipelinePage({ searchParams }: PageProps<"/app/emp
     },
   });
 
+  // Advisory match scores (AI-06), read only for applications this user may already work.
+  const matches = new Map(
+    (await db.candidateMatch.findMany({
+      where: { jobRequirementId: selected.id, candidateProfileId: { in: apps.map((a) => a.candidateProfile.id) } },
+      select: { candidateProfileId: true, score: true },
+    })).map((m) => [m.candidateProfileId, m.score]),
+  );
+  const canSuggest = hasPermission(user.role, "candidate:search");
+
   return (
     <>
       <PageHeader
         title="Pipeline"
-        description="Drag candidates between stages, or use each card's menu. Every move is recorded."
-        actions={<JobPicker jobs={jobs.map((j) => ({ id: j.id, title: `${j.title} · ${showOrg ? `${j.organisation.name} · ` : ""}${j.city?.name ?? "Remote"}`, count: j._count.applications, status: j.status }))} selected={selected.id} />}
+        description="Drag candidates between stages, or use each card's menu. Every move is recorded. Match scores are advisory."
+        actions={<div className="flex items-center gap-2">{canSuggest && <SuggestedCandidates jobId={selected.id} jobTitle={selected.title} />}<JobPicker jobs={jobs.map((j) => ({ id: j.id, title: `${j.title} · ${showOrg ? `${j.organisation.name} · ` : ""}${j.city?.name ?? "Remote"}`, count: j._count.applications, status: j.status }))} selected={selected.id} /></div>}
       />
       <PipelineBoard
         key={selected.id}
@@ -89,6 +99,7 @@ export default async function PipelinePage({ searchParams }: PageProps<"/app/emp
           headline: a.candidateProfile.headline,
           city: a.candidateProfile.city?.name ?? null,
           experienceMonths: a.candidateProfile.totalExperienceMonths,
+          match: matches.get(a.candidateProfile.id) ?? null,
         }))}
       />
     </>

@@ -10,9 +10,10 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } fr
 import { api, ApiClientError } from "@/lib/api/client";
 import { PIPELINE_COLUMNS, STATUS_LABEL, TRANSITIONS } from "@/lib/applications/status";
 import { cn, experienceLabel } from "@/lib/utils";
+import { MatchExplanation } from "./match-panels";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 
-type Card = { id: string; status: ApplicationStatus; appliedAt: string; source: string; name: string; headline: string | null; city: string | null; experienceMonths: number };
+type Card = { id: string; status: ApplicationStatus; appliedAt: string; source: string; name: string; headline: string | null; city: string | null; experienceMonths: number; match: number | null };
 
 const CLOSED: ApplicationStatus[] = ["rejected", "withdrawn", "cancelled", "offer_declined"];
 
@@ -21,12 +22,14 @@ export function PipelineBoard({ initial, canManage }: { initial: Card[]; canMana
   const [dragId, setDragId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<ApplicationStatus | null>(null);
   const [showClosed, setShowClosed] = useState(false);
+  const [byMatch, setByMatch] = useState(false);
 
   const byStatus = useMemo(() => {
     const m = new Map<ApplicationStatus, Card[]>();
-    for (const c of cards) m.set(c.status, [...(m.get(c.status) ?? []), c]);
+    const ordered = byMatch ? [...cards].sort((a, b) => (b.match ?? -1) - (a.match ?? -1)) : cards;
+    for (const c of ordered) m.set(c.status, [...(m.get(c.status) ?? []), c]);
     return m;
-  }, [cards]);
+  }, [cards, byMatch]);
   const closedCount = CLOSED.reduce((n, s) => n + (byStatus.get(s)?.length ?? 0), 0);
 
   // Non-managers (consultants) may only shortlist.
@@ -56,9 +59,14 @@ export function PipelineBoard({ initial, canManage }: { initial: Card[]; canMana
     <div>
       <div className="mb-3 flex items-center justify-between text-[13px]">
         <p className="text-fg-muted"><span className="font-medium text-fg tabular">{cards.length}</span> applicants</p>
+        <div className="flex items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={() => setByMatch((v) => !v)} aria-pressed={byMatch}>
+          {byMatch ? "Most recent first" : "Sort by match"}
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setShowClosed((v) => !v)} aria-pressed={showClosed}>
           {showClosed ? "Hide" : "Show"} rejected ({closedCount})
         </Button>
+        </div>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-4">
         {columns.map((col) => {
@@ -117,12 +125,15 @@ export function PipelineBoard({ initial, canManage }: { initial: Card[]; canMana
                         <span className="flex items-center gap-1"><MapPin className="size-3" />{c.city ?? "—"} · {experienceLabel(c.experienceMonths)}</span>
                         <span>{formatDistanceToNow(new Date(c.appliedAt), { addSuffix: true })}</span>
                       </div>
+                      <div className="mt-2 flex flex-wrap gap-1" onDragStart={(e) => e.stopPropagation()}>
+                        <MatchExplanation applicationId={c.id} name={c.name} score={c.match} />
                       {(c.source !== "direct" || CLOSED.includes(c.status)) && (
-                        <div className="mt-2 flex gap-1">
+                        <>
                           {c.source !== "direct" && <Badge tone="brand" className="capitalize">{c.source.replace("_", " ")}</Badge>}
                           {CLOSED.includes(c.status) && <Badge tone="danger">{STATUS_LABEL[c.status]}</Badge>}
-                        </div>
+                        </>
                       )}
+                      </div>
                     </li>
                   );
                 })}

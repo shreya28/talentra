@@ -300,3 +300,70 @@ An unchanged document is skipped. Rejected files fail with a stable code and a p
 - No live-model answers have been verified, because no keys are set.
 - There is no search screen; AI-06 agents will consume retrieval.
 - The knowledge and workforce collections are empty until AI-08 and AI-09.
+
+## 16. Implementation notes (AI-06)
+
+**Migration** `20261209180000_candidate_match`: one row per job and candidate with the score (0–100, checked), each part's explanation (`components`), the scorer version and a hash of the inputs.
+
+**Parts and weights** (`app/matching/scorer.py`, version `match-v1`):
+
+| Part | Weight | Rule |
+|---|---|---|
+| Skills | 40% | Required skills weigh 2, preferred 1. Credit: on the profile 1.0, found in the resume attached to the application 0.75, a closely related skill 0.5, missing 0. |
+| Overall fit | 25% | Mean cosine similarity of the candidate's 3 closest passages (profile and attached resume) to the job's mean vector, mapped from 0.30–0.65 onto 0–1. |
+| Experience | 20% | 70% total experience against the range (below: proportional; above 1.5× the maximum: 0.8), 30% months in roles whose title shares a word with the job title. |
+| Qualification | 10% | The candidate's highest level against the lowest accepted level: meets 1.0, one level below 0.5, else 0. |
+| Location | 5% | Remote or no city 1.0, same city 1.0, same state 0.6, elsewhere 0.2. |
+
+- A part the job does not use (no skills, no range, no qualification) is left out and the other weights are rescaled; the explanation shows each part's real share.
+- A fact the candidate has not stated (city, qualification) counts as neutral (0.5), never as a failure.
+
+**Calibration, with evidence:**
+
+- **Overall fit range:** taken from the labelled AI-05 evaluation set. Known job–resume matches scored 0.44–0.76; other pairs a median of 0.29 (90th percentile 0.38).
+- **Related skills:** need a skill-name similarity of at least 0.60. Name similarity is noisy across the catalogue (Digital Marketing ~ Sales 0.55 scores above PostgreSQL ~ SQL 0.51), so only very close pairs, such as JavaScript ~ Node.js (0.62), earn credit.
+- **Seed data cannot validate ranking:** seeded applications are random; applicants share no more skills with their job than with a random job. Useful ranking quality needs labelled, consented hiring outcomes.
+
+**Fairness:**
+
+- The scorer only sees `JobFacts` and `CandidateFacts`. They have no field for name, gender, age or date of birth, photo, marital status, religion, caste or institution.
+- `app/matching/facts.py` is the only loader and selects named columns. Tests capture its SQL and change protected fields to prove they have no effect.
+
+**Bias monitor** (`GET /api/v1/match/monitor`, platform admins):
+
+- Score distributions by gender and age band, where candidates provided them.
+- Groups under 5 are suppressed.
+- A group whose share of scores of 60 or more is under 0.8 of the best group's is flagged for review.
+- It never feeds the score. On seed data it reports `insufficient_data`.
+
+**Freshness:**
+
+- A Celery beat task, `talentra.match.sync`, runs every `MATCH_SYNC_INTERVAL_SECONDS` (default 180).
+- It re-scores jobs whose applicants' inputs changed: new application, profile or child rows, re-indexed passages, a job edit or a new scorer version.
+- Unchanged inputs (same hash) are not rewritten.
+- `POST /match/jobs/{id}/refresh` queues one job now.
+
+**Who sees scores:**
+
+- The same people who may work the application (`workable_applications`), so assignments, consultancy sourcing and blocks all apply.
+- Candidates do not see scores.
+- Passage text in explanations is read at request time after the permission check; stored matches hold no candidate text.
+- Viewing an explanation (`match.view`) and listing suggestions (`match.suggestions`) are audited with counts only.
+
+**Suggestions** (`GET /match/jobs/{id}/suggestions`, needs `candidate:search`):
+
+- Open-to-work, searchable candidates who have not applied, picked by vector similarity inside the permission-filtered SQL, then scored.
+- Not stored. Names are not returned.
+
+**UI:**
+
+- Pipeline cards show the score, with a "Sort by match" toggle.
+- The score opens an explanation drawer with each part, its share, skill evidence, the closest passages and similar roles.
+- "Suggested candidates" opens a drawer for users who may search candidates.
+- Every view says scores are advisory.
+
+**Not yet done:**
+
+- No validation against real hiring outcomes.
+- No candidate-facing view (planned with the career agent in AI-07).
+- No relocation or work-type preferences: the schema has none, so location uses city and state only.

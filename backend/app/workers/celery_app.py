@@ -25,6 +25,7 @@ celery.conf.update(
 # Periodic work (run by the worker started with -B in development; one scheduler only in production).
 celery.conf.beat_schedule = {
     "rag-sync-index": {"task": "talentra.rag.sync_index", "schedule": float(_s.rag_sync_interval_seconds)},
+    "match-sync": {"task": "talentra.match.sync", "schedule": float(_s.match_sync_interval_seconds)},
 }
 
 

@@ -100,3 +100,23 @@ def run_evaluation_task(self, run_by_id: str | None = None, k: int = 5) -> dict:
 
     eval_id = run_async(lambda: run_evaluation(run_by_id=UUID(run_by_id) if run_by_id else None, k=k))
     return {"evaluationId": str(eval_id)}
+
+
+@celery.task(name="talentra.match.sync", bind=True, max_retries=0)
+def match_sync_task(self, limit: int = 50) -> dict:
+    """Scores applicants whose match is missing or older than its inputs. Idempotent."""
+    from app.matching.service import sync_matches
+
+    return run_async(lambda: sync_matches(limit))
+
+
+@celery.task(name="talentra.match.score_job", bind=True, max_retries=3, acks_late=True)
+def match_score_job_task(self, job_id: str, force: bool = False) -> dict:
+    from uuid import UUID
+
+    from app.matching.service import score_job
+
+    try:
+        return run_async(lambda: score_job(UUID(job_id), force=force))
+    except Exception as exc:
+        raise self.retry(exc=exc, countdown=min(300, 15 * 2 ** self.request.retries)) from exc

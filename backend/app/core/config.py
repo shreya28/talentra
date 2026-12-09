@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     retrieval_candidates: int = 40  # per retriever, before fusion
     rerank_candidates: int = 30  # fused results passed to the reranker
     rag_sync_interval_seconds: int = 120
+    match_sync_interval_seconds: int = 180
 
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).

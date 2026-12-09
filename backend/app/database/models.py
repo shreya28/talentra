@@ -8,7 +8,7 @@ Never call `Base.metadata.create_all()`.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from decimal import Decimal
 
@@ -104,6 +104,9 @@ class CandidateProfile(Base):
     total_experience_months: Mapped[int] = mapped_column(Integer)
     open_to_work: Mapped[bool] = mapped_column(Boolean)
     updated_at: Mapped[datetime] = mapped_column(Tz)
+    # Read only by the bias monitor (app.matching.monitor); never by the scorer.
+    gender: Mapped[str | None] = mapped_column(String(30))
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
 
 
 class CandidateBlock(Base):
@@ -246,6 +249,7 @@ class City(Base):
     __tablename__ = "city"
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
+    state_id: Mapped[uuid.UUID] = mapped_column(UUID)
 
 
 class EmploymentType(Base):
@@ -258,6 +262,7 @@ class WorkType(Base):
     __tablename__ = "work_type"
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
+    code: Mapped[str] = mapped_column(String(40))
 
 
 class JobRole(Base):
@@ -270,6 +275,7 @@ class Qualification(Base):
     __tablename__ = "qualification"
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     name: Mapped[str] = mapped_column(String(150))
+    level: Mapped[int] = mapped_column(Integer)
 
 
 class CandidateEducation(Base):
@@ -383,3 +389,21 @@ class RagEvaluation(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(Tz)
     finished_at: Mapped[datetime | None] = mapped_column(Tz)
+
+
+class JobRequirementQualification(Base):
+    __tablename__ = "job_requirement_qualification"
+    job_requirement_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    qualification_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+
+
+class CandidateMatch(Base):
+    __tablename__ = "candidate_match"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    job_requirement_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    score: Mapped[int] = mapped_column(Integer)
+    components: Mapped[list] = mapped_column(JSONB)
+    scorer_version: Mapped[str] = mapped_column(String(20))
+    inputs_hash: Mapped[str] = mapped_column(String(64))
+    computed_at: Mapped[datetime] = mapped_column(Tz)
