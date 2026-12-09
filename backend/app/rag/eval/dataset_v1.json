@@ -1,0 +1,43 @@
+{
+  "version": "talentra-rag-v1",
+  "note": "Fictional documents written for retrieval evaluation. No real people, employers or records.",
+  "documents": [
+    {"key": "job_backend_python", "title": "Backend Engineer (Python)", "text": "Summary\nBackend Engineer for a recruitment platform. Full-time, hybrid, Chennai. Experience: 3 to 5 years.\nSkills\nRequired skills: Python, FastAPI, PostgreSQL, REST APIs. Preferred skills: Docker, Redis.\nDescription\nDesign and build server-side services and APIs that power hiring workflows. Write efficient SQL, review code and improve reliability.\nResponsibilities\nOwn API design, database migrations and background workers. Mentor two junior developers."},
+    {"key": "job_frontend_react", "title": "Frontend Developer (React)", "text": "Summary\nFrontend Developer. Full-time, remote, Bengaluru. Experience: 2 to 4 years.\nSkills\nRequired skills: React, TypeScript, CSS. Preferred skills: Next.js, Storybook.\nDescription\nBuild accessible, responsive user interfaces that meet WCAG 2.2 AA. Work closely with designers on a shared design system.\nResponsibilities\nImplement screens, write component tests and keep bundle size under budget."},
+    {"key": "job_data_engineer", "title": "Data Engineer", "text": "Summary\nData Engineer. Full-time, on-site, Hyderabad. Experience: at least 3 years.\nSkills\nRequired skills: SQL, Apache Spark, Apache Airflow. Preferred skills: AWS, dbt.\nDescription\nBuild and operate batch ETL pipelines that load the analytics warehouse every night.\nResponsibilities\nSchedule workflows, monitor data quality and tune slow Spark jobs."},
+    {"key": "job_ml_engineer", "title": "Machine Learning Engineer", "text": "Summary\nMachine Learning Engineer. Full-time, hybrid, Pune. Experience: 2 to 6 years.\nSkills\nRequired skills: Python, PyTorch, NLP. Preferred skills: Kubernetes.\nDescription\nTrain and ship natural-language models for document classification, and serve them behind low-latency inference APIs.\nResponsibilities\nTake models from experiments to production, monitor drift and retrain on schedule."},
+    {"key": "job_hr_generalist", "title": "HR Generalist", "text": "Summary\nHR Generalist. Full-time, on-site, Coimbatore. Experience: 2 to 5 years.\nSkills\nRequired skills: payroll processing, statutory compliance. Preferred skills: HRMS tools.\nDescription\nRun monthly payroll and ensure compliance with Provident Fund (PF), ESI and professional tax rules.\nResponsibilities\nManage onboarding and exit formalities for new joiners and leavers, and maintain employee records."},
+    {"key": "job_sales_exec", "title": "Field Sales Executive", "text": "Summary\nField Sales Executive. Full-time, field role, Madurai. Experience: 1 to 3 years.\nSkills\nRequired skills: B2B sales, distributor management. Preferred skills: fluency in Tamil.\nDescription\nGrow sales of packaged foods through distributors and retailers across an assigned territory.\nResponsibilities\nVisit outlets daily, onboard new distributors and meet monthly targets."},
+    {"key": "job_staff_nurse", "title": "Staff Nurse (ICU)", "text": "Summary\nStaff Nurse for the intensive care unit. Full-time, rotational shifts, Chennai. Experience: at least 2 years.\nSkills\nRequired skills: critical care, patient monitoring. Preferred skills: BLS and ACLS certification.\nDescription\nProvide bedside care to critically ill patients, manage ventilated patients and administer medication as prescribed.\nResponsibilities\nRecord vital signs, coordinate with doctors and support families."},
+    {"key": "job_accountant", "title": "Accountant", "text": "Summary\nAccountant. Full-time, on-site, Tiruppur. Experience: 2 to 4 years.\nSkills\nRequired skills: GST, Tally, TDS. Preferred skills: MS Excel.\nDescription\nPrepare and file GST returns, maintain books in Tally and reconcile tax deducted at source with Form 26AS.\nResponsibilities\nMonthly closing, vendor payments and bank reconciliation."},
+    {"key": "res_python_dev", "title": "Profile: backend developer", "text": "Summary\nBackend developer with four years of experience building web services.\nWork Experience\nSoftware Engineer at a logistics start-up (2021 to present). Built microservices in Python with FastAPI and Postgres, containerised with Docker. Cut API latency by forty per cent.\nSkills\nPython, FastAPI, PostgreSQL, Docker"},
+    {"key": "res_ui_dev", "title": "Profile: UI developer", "text": "Summary\nUI developer focused on accessibility and design systems.\nWork Experience\nFrontend Engineer at a fintech company (2020 to present). Built a React and Next.js component library that passes WCAG audits; led keyboard and screen-reader testing.\nSkills\nReact, TypeScript, Next.js"},
+    {"key": "res_data_eng", "title": "Profile: data engineer", "text": "Summary\nData engineer who builds reliable batch pipelines.\nWork Experience\nData Engineer at a retail chain (2019 to present). Built ETL pipelines with Airflow and Spark on AWS feeding the data warehouse; added data-quality checks.\nSkills\nSQL, Spark, Airflow, AWS"},
+    {"key": "res_hr", "title": "Profile: HR executive", "text": "Summary\nHR executive with payroll and compliance experience.\nWork Experience\nHR Executive at a textile manufacturer (2020 to present). Processed payroll for 400 employees and handled PF and ESI filings; ran induction for new joiners.\nSkills\nPayroll, statutory compliance"},
+    {"key": "res_sales", "title": "Profile: sales executive", "text": "Summary\nSales executive in consumer goods.\nWork Experience\nSales Executive at a foods company (2022 to present). Expanded the distributor network across southern Tamil Nadu and grew retail coverage by 120 outlets.\nSkills\nB2B sales, distributor management"},
+    {"key": "res_accounts", "title": "Profile: accounts executive", "text": "Summary\nAccounts executive in a garment export unit.\nWork Experience\nAccounts Executive (2021 to present). Filed GST returns, kept books in Tally ERP and reconciled TDS and bank statements every month.\nSkills\nGST, Tally, TDS"}
+  ],
+  "queries": [
+    {"q": "Python backend developer with FastAPI experience", "relevant": ["job_backend_python", "res_python_dev"]},
+    {"q": "server-side web services and APIs", "relevant": ["job_backend_python", "res_python_dev"]},
+    {"q": "React TypeScript frontend", "relevant": ["job_frontend_react", "res_ui_dev"]},
+    {"q": "accessible interfaces for screen-reader users", "relevant": ["job_frontend_react", "res_ui_dev"]},
+    {"q": "build batch data pipelines", "relevant": ["job_data_engineer", "res_data_eng"]},
+    {"q": "Airflow", "relevant": ["job_data_engineer", "res_data_eng"]},
+    {"q": "deploy language models to production", "relevant": ["job_ml_engineer"]},
+    {"q": "payroll and statutory compliance", "relevant": ["job_hr_generalist", "res_hr"]},
+    {"q": "provident fund and ESI filings", "relevant": ["job_hr_generalist", "res_hr"]},
+    {"q": "growing a distributor network for consumer goods", "relevant": ["job_sales_exec", "res_sales"]},
+    {"q": "critical care nursing for ventilated patients", "relevant": ["job_staff_nurse"]},
+    {"q": "GST returns and Tally bookkeeping", "relevant": ["job_accountant", "res_accounts"]},
+    {"q": "reconcile tax deducted at source", "relevant": ["job_accountant", "res_accounts"]},
+    {"q": "induction of new employees", "relevant": ["job_hr_generalist", "res_hr"]},
+    {"q": "PyTorch NLP engineer", "relevant": ["job_ml_engineer"]},
+    {"q": "speed up slow API responses", "relevant": ["res_python_dev", "job_backend_python"]}
+  ],
+  "answers": [
+    {"q": "How much experience does the Backend Engineer role require?", "relevant": ["job_backend_python"]},
+    {"q": "Which certifications are preferred for the ICU staff nurse role?", "relevant": ["job_staff_nurse"]},
+    {"q": "What is the salary for the Data Engineer role?", "relevant": [], "expectNotFound": true}
+  ]
+}

@@ -1,6 +1,7 @@
 """Celery application: background processing for parsing, embeddings and pipelines (Redis broker)."""
 
 from celery import Celery
+from celery.signals import worker_process_init
 
 from app.core.config import get_settings
 
@@ -20,3 +21,17 @@ celery.conf.update(
     worker_hijack_root_logger=False,
     timezone="UTC",
 )
+
+# Periodic work (run by the worker started with -B in development; one scheduler only in production).
+celery.conf.beat_schedule = {
+    "rag-sync-index": {"task": "talentra.rag.sync_index", "schedule": float(_s.rag_sync_interval_seconds)},
+}
+
+
+@worker_process_init.connect
+def _warm_models(**_) -> None:
+    """Each worker process loads the local models once, before its first task."""
+    if _s.environment != "test":
+        from app.ai.warmup import warm_local_models
+
+        warm_local_models()

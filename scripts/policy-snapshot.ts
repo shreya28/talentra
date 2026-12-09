@@ -63,6 +63,7 @@ async function main() {
       manageableJobs: ids(await db.jobRequirement.findMany({ where: policy.manageableJobsWhere(user), select: { id: true } })),
       workableApplications: ids(await db.application.findMany({ where: policy.workableApplicationsWhere(user), select: { id: true } })),
       searchableCandidates: ids(await db.candidateProfile.findMany({ where: policy.searchableCandidatesWhere(user), select: { id: true } })),
+      viewableCandidates: ids(await db.candidateProfile.findMany({ where: policy.viewableCandidatesWhere(user), select: { id: true } })),
     });
   }
 

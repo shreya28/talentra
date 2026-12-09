@@ -28,6 +28,8 @@ SECTION_ALIASES: dict[str, tuple[str, ...]] = {
     "achievements": ("achievements", "awards", "honours", "honors", "accomplishments", "awards and achievements"),
     "languages": ("languages", "language proficiency"),
     "publications": ("publications", "papers", "research"),
+    "description": ("description", "job description", "about the role", "role overview", "about the job"),
+    "responsibilities": ("responsibilities", "key responsibilities", "what you will do", "duties", "role responsibilities"),
     "interests": ("interests", "hobbies", "extracurricular activities", "activities", "volunteering"),
 }
 _ALIAS_TO_SECTION = {alias: section for section, aliases in SECTION_ALIASES.items() for alias in aliases}

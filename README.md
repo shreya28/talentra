@@ -137,7 +137,7 @@ Useful checks:
 | `npm run typecheck` | Generates route types, then runs `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm test` | Integration tests (migrates and seeds `TEST_DATABASE_URL` first) |
-| `npm run test:backend` | FastAPI tests in Docker, including Python/TypeScript access-policy parity |
+| `npm run test:backend` | FastAPI tests in Docker (105), including Python/TypeScript access-policy parity, document ingestion and permission-filtered retrieval |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:seed` | Seed reference data, plus demo data if not already present |
 | `npm run db:reset` | **Destructive:** drop all data, re-apply migrations, re-seed |
@@ -188,6 +188,7 @@ These are not done yet:
 - Complete a security review and add end-to-end tests.
 - Set up backups, monitoring and secret management for the hosting environment.
 - Add the legal entity name and legal pages (currently `[CONFIRM: legal entity]`).
+- Before connecting an outside LLM, decide purpose, consent wording and provider data terms (DPDP). Keep `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=false` until then.
 
 ## Further reading
 

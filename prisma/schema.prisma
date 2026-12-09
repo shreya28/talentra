@@ -634,6 +634,8 @@ model UserAccount {
   ticketsAssigned        SupportTicket[]         @relation("TicketAssignee")
   ticketMessages         SupportTicketMessage[]
 
+  ragEvaluations RagEvaluation[]
+
   @@index([roleId, status])
   @@index([createdAt])
   @@map("user_account")
@@ -2180,6 +2182,7 @@ model RagChunk {
   contentHash        String                      @map("content_hash") @db.Char(64)
   tokenCount         Int                         @map("token_count")
   candidateProfileId String?                     @map("candidate_profile_id") @db.Uuid // denormalised for filtering
+  jobRequirementId   String?                     @map("job_requirement_id") @db.Uuid // denormalised for filtering
   embedding          Unsupported("vector(384)")?
   searchVector       Unsupported("tsvector")?    @map("search_vector")
   createdAt          DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2188,6 +2191,7 @@ model RagChunk {
 
   @@unique([documentId, ordinal])
   @@index([candidateProfileId])
+  @@index([jobRequirementId])
   @@map("rag_chunk")
 }
 
@@ -2210,4 +2214,26 @@ model RagIngestionJob {
   @@index([documentId, createdAt])
   @@index([status, createdAt])
   @@map("rag_ingestion_job")
+}
+
+/// One run of the retrieval evaluation: a labelled query set scored for each retrieval mode.
+/// The evaluation corpus is inserted and rolled back inside the run; only these results are kept.
+model RagEvaluation {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  runById        String?   @map("run_by_id") @db.Uuid
+  datasetVersion String    @map("dataset_version") @db.VarChar(40)
+  status         String    @db.VarChar(20) // running | succeeded | failed
+  k              Int
+  config         Json
+  metrics        Json?
+  perQuery       Json?     @map("per_query")
+  errorMessage   String?   @map("error_message") @db.VarChar(500)
+  durationMs     Int?      @map("duration_ms")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(6)
+
+  runBy UserAccount? @relation(fields: [runById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("rag_evaluation")
 }

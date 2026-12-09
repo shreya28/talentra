@@ -83,6 +83,27 @@ export function searchableCandidatesWhere(user: SessionUser): Prisma.CandidatePr
 }
 
 /**
+ * Candidates who applied through an application the viewer may work. Reuses
+ * workableApplicationsWhere, so a consultancy only gets candidates it submitted itself, never
+ * direct applicants, and blocks are respected.
+ */
+function appliedThroughWorkableApplication(user: SessionUser): Prisma.CandidateProfileWhereInput {
+  return { applications: { some: workableApplicationsWhere(user) } };
+}
+
+/** Candidate profiles a viewer may open: their own, searchable ones, and applicants they may work. */
+export function viewableCandidatesWhere(user: SessionUser): Prisma.CandidateProfileWhereInput {
+  if (isPlatformAdmin(user)) return {};
+  return {
+    OR: [
+      ...(user.candidateProfileId ? [{ id: user.candidateProfileId }] : []),
+      searchableCandidatesWhere(user),
+      appliedThroughWorkableApplication(user),
+    ],
+  };
+}
+
+/**
  * Whether the viewer may open a candidate profile. Applicants to the viewer's workable jobs
  * are visible even if their profile is not searchable — but a block always wins.
  */
@@ -102,13 +123,7 @@ export async function assertCanViewCandidate(user: SessionUser, candidateProfile
   }
 
   const visible = await db.candidateProfile.findFirst({
-    where: {
-      id: candidateProfileId,
-      OR: [
-        searchableCandidatesWhere(user),
-        { applications: { some: { jobRequirement: workableJobsWhere(user) } } },
-      ],
-    },
+    where: { AND: [{ id: candidateProfileId }, viewableCandidatesWhere(user)] },
     select: { id: true },
   });
   if (!visible) throw notFound("Candidate");
@@ -123,7 +138,7 @@ export async function assertCanContactCandidate(user: SessionUser, candidateProf
       id: candidateProfileId,
       OR: [
         { showContactToRecruiters: true },
-        { applications: { some: { jobRequirement: workableJobsWhere(user) } } },
+        appliedThroughWorkableApplication(user),
       ],
     },
     select: { id: true },

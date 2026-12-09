@@ -70,3 +70,33 @@ def ingest_document_task(self, document_id: str, force: bool = False) -> dict:
         return {"status": "missing", "documentId": document_id}
     except Exception as exc:
         raise self.retry(exc=exc, countdown=min(300, 15 * 2 ** self.request.retries)) from exc
+
+
+@celery.task(name="talentra.rag.sync_index", bind=True, max_retries=0)
+def sync_index_task(self, limit: int = 200) -> dict:
+    """Indexes candidate profiles and jobs that are new or changed; removes deleted jobs. Idempotent."""
+    from app.rag.indexing import sync_index
+
+    return run_async(lambda: sync_index(limit))
+
+
+@celery.task(name="talentra.rag.index_source", bind=True, max_retries=3, acks_late=True)
+def index_source_task(self, kind: str, source_id: str, force: bool = False) -> dict:
+    from uuid import UUID
+
+    from app.rag.indexing import index_source
+
+    try:
+        return run_async(lambda: index_source(kind, UUID(source_id), force=force))  # type: ignore[arg-type]
+    except Exception as exc:
+        raise self.retry(exc=exc, countdown=min(300, 15 * 2 ** self.request.retries)) from exc
+
+
+@celery.task(name="talentra.rag.run_evaluation", bind=True, max_retries=0)
+def run_evaluation_task(self, run_by_id: str | None = None, k: int = 5) -> dict:
+    from uuid import UUID
+
+    from app.rag.evaluation import run_evaluation
+
+    eval_id = run_async(lambda: run_evaluation(run_by_id=UUID(run_by_id) if run_by_id else None, k=k))
+    return {"evaluationId": str(eval_id)}

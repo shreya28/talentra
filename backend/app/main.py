@@ -1,5 +1,6 @@
 """Talentra AI backend (FastAPI). Reached by browsers only through the Next.js /api/v1 rewrite."""
 
+import asyncio
 import re
 import time
 import uuid
@@ -7,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 
-from app.api.v1 import ai, documents, health, me, recruitment
+from app.api.v1 import ai, documents, health, me, rag, recruitment
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var, user_id_var
@@ -26,7 +27,14 @@ async def lifespan(_: FastAPI):
     # Refuse to start against a schema that lacks columns we depend on.
     await assert_schema_compatible(get_engine())
     log.info("backend started", extra={"fields": {"environment": settings.environment}})
+    warmup = None
+    if settings.environment != "test":
+        from app.ai.warmup import warm_local_models
+
+        warmup = asyncio.create_task(asyncio.to_thread(warm_local_models))  # does not delay start-up
     yield
+    if warmup is not None and not warmup.done():
+        warmup.cancel()
     await dispose_engine()
     await close_redis()
 
@@ -68,6 +76,7 @@ def create_app() -> FastAPI:
     scoped.include_router(recruitment.router)
     scoped.include_router(ai.router)
     scoped.include_router(documents.router)
+    scoped.include_router(rag.router)
     v1.include_router(scoped)
     app.include_router(v1)
     return app

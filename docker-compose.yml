@@ -11,6 +11,8 @@ x-ai-env: &ai-env
   AI_DAILY_TOKEN_BUDGET_PER_USER: ${AI_DAILY_TOKEN_BUDGET_PER_USER:-200000}
   AI_MODEL_PRICES_USD: ${AI_MODEL_PRICES_USD:-{}}
   EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+  RERANKER_PROVIDER: ${RERANKER_PROVIDER:-local}
+  LOCAL_RERANKER_MODEL: ${LOCAL_RERANKER_MODEL:-cross-encoder/ms-marco-MiniLM-L6-v2}
   OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-}
   GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
 
@@ -108,7 +110,7 @@ services:
     volumes:
       - ./backend:/srv
       - ./storage/uploads:/data/uploads:ro # the worker only reads uploads
-    command: ["celery", "-A", "app.workers.celery_app:celery", "worker", "--loglevel=INFO", "--concurrency=2", "-n", "worker@%h"]
+    command: ["celery", "-A", "app.workers.celery_app:celery", "worker", "--loglevel=INFO", "--concurrency=2", "-n", "worker@%h", "-B", "-s", "/tmp/celerybeat-schedule"]
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery inspect ping -d worker@$$HOSTNAME --timeout 5 || exit 1"]
       interval: 30s

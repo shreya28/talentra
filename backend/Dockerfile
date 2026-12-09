@@ -24,6 +24,10 @@ ENV HF_HUB_OFFLINE=1
 COPY requirements-docs.txt ./
 RUN pip install -r requirements-docs.txt
 
+# Bake the local reranker (a cross-encoder) the same way, for offline reranking.
+ARG LOCAL_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2
+RUN HF_HUB_OFFLINE=0 python -c "from sentence_transformers import CrossEncoder as C; C('${LOCAL_RERANKER_MODEL}', device='cpu')"  && chmod -R a+rX /opt/hf-cache
+
 COPY . .
 
 # Never run as root.

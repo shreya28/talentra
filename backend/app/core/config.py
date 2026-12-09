@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     openai_embedding_model: str = ""
     gemini_embedding_model: str = ""
 
+    # --- Retrieval ------------------------------------------------------------------------------
+    # "local" reranks with the cross-encoder baked into the image; "none" keeps the fused order.
+    reranker_provider: Literal["local", "none"] = "local"
+    local_reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    retrieval_candidates: int = 40  # per retriever, before fusion
+    rerank_candidates: int = 30  # fused results passed to the reranker
+    rag_sync_interval_seconds: int = 120
+
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).
     upload_dir: str = "/data/uploads"

@@ -243,5 +243,60 @@ An unchanged document is skipped. Rejected files fail with a stable code and a p
 **Not yet done:**
 
 - Scanned (image-only) PDFs need OCR; for now they fail with a message asking for a text-based file.
-- Job descriptions and profile documents are not ingested yet (AI-05).
-- The worker loads the embedding model on its first job, which adds about 10 seconds to that job.
+- ~~Job descriptions and profile documents are not ingested yet.~~ Done in AI-05 (§15).
+- ~~The worker loads the embedding model on its first job.~~ Since AI-05 both services load the local models at start-up (§15).
+
+## 15. Implementation notes (AI-05)
+
+**Migration** `20261209160000_rag_retrieval`: `rag_chunk.job_requirement_id` (indexed); partial unique indexes so each profile and each job has at most one indexed document; and the `rag_evaluation` table.
+
+**What is indexed:**
+
+- **Candidate profiles** (`app/rag/sources.py`): headline, experience, city, open-to-work, summary, work history, education (qualification, field and year), projects, certifications and skills. **Never indexed:** name, email, phone, date of birth, gender, salary and institution name. Institution is left out so ranking cannot reward institution prestige (risk D2).
+- **Jobs:** title, employment and work type, city, experience range, required and preferred skills, description and responsibilities.
+- **Sync:** a Celery beat task, `talentra.rag.sync_index`, runs every `RAG_SYNC_INTERVAL_SECONDS` (default 120). It picks up profiles and jobs whose rows, or child rows, changed since they were last indexed, and removes documents for deleted jobs. A source whose text fingerprint and embedding model are unchanged is skipped.
+
+**Retrieval** (`app/rag/retrieval.py`):
+
+1. **Permission filter in SQL.** It is part of both queries, so nothing the viewer may not see is ranked, counted or returned:
+   - **Resumes:** the owner, admins, and anyone who may work an application that the resume was attached to.
+   - **Profiles:** `viewable_candidates`, meaning own, searchable, or applicants the viewer may work.
+   - **Jobs:** public (published, not expired, active organisation) or workable.
+   - **Knowledge and workforce:** admins only.
+2. **Vector search:** top 40 by cosine distance, with HNSW iterative scan so filters don't starve results.
+3. **Keyword search:** top 40 with `ts_rank_cd`. Query words are OR-ed; requiring every word missed good matches.
+4. **Fusion:** Reciprocal Rank Fusion (k=60).
+5. **Rerank:** the local cross-encoder `ms-marco-MiniLM-L6` reranks the top 30, then the top k are returned.
+
+**Answers** (`app/rag/answer.py`):
+
+- Passages are packed within about 1,800 tokens and wrapped in escaped `<source id="S#">` tags. The prompt says sources are untrusted data.
+- The model must return `found`, `answer` and `citations`. An answer that cites a label that was not supplied, or cites nothing, is withheld as `ungrounded`.
+- With no passages, the answer is "not found", and no model is called.
+- Candidate passages count as personal data, so they are not sent to an outside provider unless `AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS=true`. The answer is `personal_data_blocked`, and the sources are still returned.
+- With no model connected, the answer is `development_mode` with sources.
+
+**API** (`/api/v1/rag`):
+
+- `POST /search` and `POST /answer` are open to any signed-in user; results are filtered per user.
+- When other people's candidate data is returned, an audit row records counts only, never the query.
+- Model names are shown to administrators only.
+- Admin only: `GET /index`, `POST /index/sync`, `POST /evaluations` and `GET /evaluations[/{id}]`.
+
+**Evaluation** (`app/rag/evaluation.py`, dataset `app/rag/eval/dataset_v1.json`):
+
+- The dataset is 14 fictional documents and 16 labelled queries.
+- Each run loads them into the knowledge collection inside a transaction and scores four modes: recall, precision, R-precision, hit rate, MRR and nDCG.
+- Answer checks run only when a model is connected.
+- The transaction is rolled back, so no corpus is left behind.
+- A run that stays `running` for 30 minutes (its worker stopped) is marked failed.
+
+**Policy fix found while testing:** the "applicants to my jobs are visible" exception in both `policy.ts` and `permissions.py` used *any* application to a workable job. That let a consultancy open the profile of a candidate who applied to the employer directly, contrary to `workableApplicationsWhere`. Both now use workable applications (`viewableCandidatesWhere` / `viewable_candidates`), and the parity test compares the new rule for every seeded role.
+
+**Start-up warm-up:** the backend and each worker process load the embedding model and the reranker in the background at start-up (about 17 s), so the first search no longer waits for them.
+
+**Not yet done:**
+
+- No live-model answers have been verified, because no keys are set.
+- There is no search screen; AI-06 agents will consume retrieval.
+- The knowledge and workforce collections are empty until AI-08 and AI-09.

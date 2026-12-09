@@ -173,11 +173,18 @@ def workable_applications(user: SessionUser) -> ColumnElement[bool]:
 
 
 def _applied_to_workable(user: SessionUser, cp=CandidateProfile) -> ColumnElement[bool]:
-    app, jr = aliased(Application), aliased(JobRequirement)
-    return exists().where(
-        app.candidate_profile_id == cp.id,
-        exists().where(jr.id == app.job_requirement_id, workable_jobs(user, jr)),
-    )
+    """Candidates who applied through an application the viewer may work. Reuses
+    workable_applications, so a consultancy only gets candidates it submitted itself, never direct
+    applicants, and blocks are respected."""
+    return select(Application.id).where(Application.candidate_profile_id == cp.id, workable_applications(user)).exists()
+
+
+def viewable_candidates(user: SessionUser, cp=CandidateProfile) -> ColumnElement[bool]:
+    """Candidate profiles a viewer may open: their own, searchable ones, and applicants they may work."""
+    if is_platform_admin(user):
+        return true()
+    own = cp.id == user.candidate_profile_id if user.candidate_profile_id else false()
+    return or_(own, searchable_candidates(user, cp), _applied_to_workable(user, cp))
 
 
 async def assert_can_view_candidate(db: AsyncSession, user: SessionUser, candidate_profile_id: UUID) -> None:
@@ -193,11 +200,8 @@ async def assert_can_view_candidate(db: AsyncSession, user: SessionUser, candida
         await db.commit()
         raise not_found("Candidate")
 
-    applied_to_workable = _applied_to_workable(user)
     visible = await db.scalar(
-        select(CandidateProfile.id).where(
-            CandidateProfile.id == candidate_profile_id, or_(searchable_candidates(user), applied_to_workable)
-        )
+        select(CandidateProfile.id).where(CandidateProfile.id == candidate_profile_id, viewable_candidates(user))
     )
     if not visible:
         raise not_found("Candidate")

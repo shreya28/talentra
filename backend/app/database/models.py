@@ -87,6 +87,8 @@ class Organisation(Base):
     __tablename__ = "organisation"
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     name: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(AccountStatus)
+    deleted_at: Mapped[datetime | None] = mapped_column(Tz)
 
 
 class CandidateProfile(Base):
@@ -96,6 +98,12 @@ class CandidateProfile(Base):
     visibility: Mapped[str] = mapped_column(ProfileVisibility)
     show_contact_to_recruiters: Mapped[bool] = mapped_column(Boolean)
     institution_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    headline: Mapped[str | None] = mapped_column(String(200))
+    summary: Mapped[str | None] = mapped_column(Text)
+    city_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    total_experience_months: Mapped[int] = mapped_column(Integer)
+    open_to_work: Mapped[bool] = mapped_column(Boolean)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
 
 
 class CandidateBlock(Base):
@@ -111,6 +119,15 @@ class JobRequirement(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     organisation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organisation.id"))
     title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text)
+    responsibilities: Mapped[str | None] = mapped_column(Text)
+    job_role_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    employment_type_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    work_type_id: Mapped[uuid.UUID] = mapped_column(UUID)
+    city_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    experience_min_months: Mapped[int] = mapped_column(Integer)
+    experience_max_months: Mapped[int | None] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
     status: Mapped[str] = mapped_column(JobStatus)
     is_open_to_consultants: Mapped[bool] = mapped_column(Boolean)
     published_at: Mapped[datetime | None] = mapped_column(Tz)
@@ -131,6 +148,7 @@ class Application(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     job_requirement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_requirement.id"))
     candidate_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate_profile.id"))
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
     status: Mapped[str] = mapped_column(ApplicationStatus)
     sourced_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
     applied_at: Mapped[datetime] = mapped_column(Tz)
@@ -214,6 +232,44 @@ class CandidateExperience(Base):
     end_date: Mapped[datetime | None] = mapped_column(Date)
     is_current: Mapped[bool] = mapped_column(Boolean)
     description: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class JobRequirementSkill(Base):
+    __tablename__ = "job_requirement_skill"
+    job_requirement_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    skill_id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    is_mandatory: Mapped[bool] = mapped_column(Boolean)
+
+
+class City(Base):
+    __tablename__ = "city"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+
+
+class EmploymentType(Base):
+    __tablename__ = "employment_type"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+
+
+class WorkType(Base):
+    __tablename__ = "work_type"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+
+
+class JobRole(Base):
+    __tablename__ = "job_role"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+
+
+class Qualification(Base):
+    __tablename__ = "qualification"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    name: Mapped[str] = mapped_column(String(150))
 
 
 class CandidateEducation(Base):
@@ -221,6 +277,8 @@ class CandidateEducation(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
     candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
     institution_name: Mapped[str] = mapped_column(String(200))
+    qualification_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
     field_of_study: Mapped[str | None] = mapped_column(String(150))
     start_date: Mapped[datetime | None] = mapped_column(Date)
     end_date: Mapped[datetime | None] = mapped_column(Date)
@@ -233,6 +291,7 @@ class CandidateProject(Base):
     candidate_profile_id: Mapped[uuid.UUID] = mapped_column(UUID)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
 
 
 class CandidateCertification(Base):
@@ -242,6 +301,7 @@ class CandidateCertification(Base):
     name: Mapped[str] = mapped_column(String(200))
     issuer: Mapped[str | None] = mapped_column(String(200))
     issued_on: Mapped[datetime | None] = mapped_column(Date)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
 
 
 class RagCollection(Base):
@@ -287,6 +347,7 @@ class RagChunk(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     token_count: Mapped[int] = mapped_column(Integer)
     candidate_profile_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    job_requirement_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
     # Generated by the database; never written by the application.
     search_vector = mapped_column(TSVECTOR, Computed("to_tsvector('english', coalesce(section, '') || ' ' || content)", persisted=True))
@@ -306,3 +367,19 @@ class RagIngestionJob(Base):
     started_at: Mapped[datetime | None] = mapped_column(Tz)
     finished_at: Mapped[datetime | None] = mapped_column(Tz)
     created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class RagEvaluation(Base):
+    __tablename__ = "rag_evaluation"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    run_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    dataset_version: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(20))
+    k: Mapped[int] = mapped_column(Integer)
+    config: Mapped[dict] = mapped_column(JSONB)
+    metrics: Mapped[dict | None] = mapped_column(JSONB)
+    per_query: Mapped[list | None] = mapped_column(JSONB)
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Tz)
+    finished_at: Mapped[datetime | None] = mapped_column(Tz)

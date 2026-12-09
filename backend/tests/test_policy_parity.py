@@ -18,6 +18,7 @@ from app.core.permissions import (
     ROLE_PERMISSIONS,
     manageable_jobs,
     searchable_candidates,
+    viewable_candidates,
     workable_applications,
     workable_jobs,
 )
@@ -69,6 +70,7 @@ async def test_policy_results_match_typescript(snapshot, db, sign_in):
             "manageableJobs": await _ids(db, select(JobRequirement.id).where(manageable_jobs(user))),
             "workableApplications": await _ids(db, select(Application.id).where(workable_applications(user))),
             "searchableCandidates": await _ids(db, select(CandidateProfile.id).where(searchable_candidates(user))),
+            "viewableCandidates": await _ids(db, select(CandidateProfile.id).where(viewable_candidates(user))),
         }
         for key, ids in actual.items():
             if ids != expected[key]:
@@ -86,4 +88,5 @@ async def test_scopes_are_not_trivially_empty(snapshot):
     assert by_role["employer"]["workableApplications"]
     assert by_role["consultant"]["workableJobs"]
     assert by_role["employer"]["searchableCandidates"]
+    assert by_role["employer"]["viewableCandidates"]
     assert not by_role["candidate"]["workableJobs"]
