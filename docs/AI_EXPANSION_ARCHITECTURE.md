@@ -299,7 +299,7 @@ An unchanged document is skipped. Rejected files fail with a stable code and a p
 
 - No live-model answers have been verified, because no keys are set.
 - There is no search screen; AI-06 agents will consume retrieval.
-- The knowledge and workforce collections are empty until AI-08 and AI-09.
+- The knowledge and workforce collections are still empty. AI-09 builds workforce reports on the page, but does not yet index them into the `workforce` collection.
 
 ## 16. Implementation notes (AI-06)
 
@@ -443,7 +443,7 @@ Every agent returns the same report shape: metrics, tables, lists and text, plus
 
 - `ai_conversation` and `ai_message` (gap B3): agents run as single requests, with no chat history.
 - Outreach delivery and credits.
-- Forecasting (AI-09). The workforce agent only states whether there is enough history.
+- Forecasting: built in AI-09 (§19). The workforce agent now reports the warehouse forecast, or the reason there is none.
 - Long first runs: the first sourcing run after a worker restart took 26 s, mostly embedding skill names on the CPU.
 
 ## 18. Implementation notes (AI-08)
@@ -479,6 +479,49 @@ Every agent returns the same report shape: metrics, tables, lists and text, plus
 
 **Not built:**
 - Prefect (see above).
-- Use of the warehouse: AI-09 (workforce intelligence) is its first reader. Nothing reads it yet.
+- Use of the warehouse: AI-09 (workforce intelligence, §19) is its first reader.
 - `fact_recruiter_activity` counts audited actions only, because there is no other activity log; actions that are not audited are not counted.
+
+## 19. Implementation notes (AI-09)
+
+Workforce intelligence reads only the `analytics` warehouse loaded in AI-08. It writes nothing and makes no decision about any person.
+
+**Where it lives.** `backend/app/workforce/analysis.py` holds the statistics (pure functions). `backend/app/workforce/service.py` holds the warehouse queries and the scope rule. `backend/app/api/v1/workforce.py` exposes `GET /api/v1/workforce/insights`, `/recruitment-trends`, `/skill-demand` and `/forecast`. The page is `/app/workforce`.
+
+**Who sees what.**
+
+| User | Scope |
+|---|---|
+| Platform admins (`analytics:platform`) | The whole platform, or one organisation through `organisationId`. Also see the per-organisation table. |
+| Employers and account admins (`analytics:organisation` and `job:manage_org`) | Their own organisation only. Asking for another organisation returns 403. |
+| Everyone else | 403. |
+
+The page and the API apply the same rule. Every figure is an aggregate. The service SQL selects no personal columns, and a test checks this.
+
+**Observed and estimated are kept apart.** The API returns them under separate keys (`observed`, `estimates`, `forecast`), and the page labels estimates as such.
+
+- **Funnel.** An application counts at every stage it reached. A step's conversion leaves out applications still waiting at the earlier stage, so recent intake does not look like a bottleneck. Each rate has a 95% Wilson interval, which is hidden below 30 applications. The lowest step is called *clearly lowest* only when its interval sits entirely below the others'.
+- **Chance of joining from each stage (estimate).** This uses resolved applications only (joined, rejected, withdrawn, offer declined), with at least 30 per stage. It is a planning figure for a stage and is never applied to an individual candidate.
+- **Skill demand.**
+  - Open jobs and positions per skill are compared with open-to-work candidates whose profiles employers can see.
+  - *Shortage* means fewer than 3 such candidates per open position.
+  - The trend compares jobs published in the two halves of the period. It is shown only when the job history covers the whole period, there are at least 6 jobs, and the change is statistically clear. Otherwise it reads "Not enough data".
+- **Forecasts.**
+  - **Series:** weekly applications and hires (complete weeks only), and monthly jobs published for the five most requested skills.
+  - **Minimum history:** 26 complete weeks or 12 complete months, and an average of at least 3 per period. Otherwise the state is `insufficient_history` or `too_sparse`, with the reason, and no number is shown.
+  - **Model:** recent level, or a linear trend when its one-step backtest error is at least 10% lower. The backtest covers the last 8 periods and is compared with the naive baseline of repeating the previous period.
+  - **Range:** an empirical 80% band from the backtest errors.
+  - **Drift:** a level-shift check flags drift.
+  - **Not used:** seasonality and external market data.
+- **Freshness.** Every response says when the warehouse tables it uses last loaded successfully, and lists any table that has never loaded.
+
+**Seed data.**
+- The seed holds 12 complete weeks of history, so every forecast reports *Not enough history* (12 of 26 weeks).
+- The skill trend reads "Not enough data" for periods that start before September 2026.
+- The forecasting path is tested on synthetic series instead.
+
+**Not built.**
+- Indexing workforce reports into the `workforce` RAG collection.
+- Exporting a report.
+- Recruiter-level performance, which is deliberately left out: ranking individual staff needs a policy decision. `[CONFIRM: whether recruiter-level performance should be shown, and to whom]`
 

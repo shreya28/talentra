@@ -1,6 +1,6 @@
 """
-Workforce intelligence: hiring funnel, skill demand against available supply, and an honest
-statement of whether there is enough history to forecast (forecasting itself is AI-09).
+Workforce intelligence: hiring funnel, skill demand against available supply, and the forecast
+from the warehouse (AI-09), or the reason none can be made yet.
 Employers and account admins see their own organisation; platform admins see the platform.
 Read-only, aggregate counts only.
 """
@@ -14,9 +14,9 @@ from app.agents.base import AgentSpec
 from app.agents.runtime import AgentContext, AgentGraph, AgentHalt, AgentState, Step, report
 from app.core.permissions import SessionUser, has_permission
 from app.database.models import Application, CandidateProfile, CandidateSkill, JobRequirement, JobRequirementSkill, Skill
+from app.workforce import service as wf
 
 FUNNEL = ("applied", "shortlisted", "interview", "offered", "joined")
-FORECAST_MIN_WEEKS = 12  # weeks of application history before a forecast is worth showing
 
 
 class Input(BaseModel):
@@ -28,7 +28,7 @@ class State(AgentState):
     scope: str = "organisation"
     funnel: dict = {}
     demand: list[dict] = []
-    history_weeks: int = 0
+    forecast: dict = {}
 
 
 def _allowed(u: SessionUser) -> bool:
@@ -91,11 +91,10 @@ async def skill_demand(state: State, ctx: AgentContext) -> Step:
 
 async def forecast_readiness(state: State, ctx: AgentContext) -> Step:
     async def load():
-        first = await ctx.db.scalar(select(func.min(Application.applied_at)).join(JobRequirement, JobRequirement.id == Application.job_requirement_id)
-                                    .where(_jobs(ctx)))
-        return 0 if first is None else max(0, (datetime.now(UTC) - first).days // 7)
-    weeks = await ctx.tool("history_length", {}, load, summarise=lambda w: f"{w} weeks")
-    return Step({"history_weeks": weeks}, f"{weeks} weeks of application history are available.")
+        scope = await wf.resolve_scope(ctx.db, ctx.user, None)
+        return (await wf.forecast(ctx.db, scope))["series"]["applications"]["forecast"]
+    fc = await ctx.tool("application_forecast", {}, load, summarise=lambda f: f["state"])
+    return Step({"forecast": fc}, f"Forecast state: {fc['state'].replace('_', ' ')}.")
 
 
 async def write_report(state: State, ctx: AgentContext) -> Step:
@@ -112,12 +111,17 @@ async def write_report(state: State, ctx: AgentContext) -> Step:
         {"kind": "table", "title": "Skill demand and supply", "columns": ["Skill", "Open jobs asking", "Open-to-work candidates with it"],
          "rows": [[d["skill"], d["openJobs"], d["candidates"]] for d in state.demand]},
     ]
-    if state.history_weeks >= FORECAST_MIN_WEEKS:
-        forecast = (f"{state.history_weeks} weeks of history are available, which is enough to forecast. "
-                    "Forecasting is planned for a later milestone (AI-09); no forecast is shown yet.")
+    fc = state.forecast
+    if fc.get("state") == "available":
+        nxt = fc["points"][0]
+        forecast = (f"Estimate, not an observation: about {nxt['value']:g} applications in the week of {nxt['period']} "
+                    f"(80% range {nxt['low']:g} to {nxt['high']:g}), using a {fc['method']} model.")
+        if fc["backtest"] and not fc["backtest"]["beatsNaive"]:
+            forecast += " In backtesting it was no more accurate than repeating last week's figure."
+        if fc.get("drift", {}).get("shift"):
+            forecast += " Recent weeks differ markedly from earlier ones, so treat this with extra caution."
     else:
-        forecast = (f"Only {state.history_weeks} weeks of history are available; at least {FORECAST_MIN_WEEKS} are needed "
-                    "before a forecast would be meaningful. No forecast is shown.")
+        forecast = f"No forecast is shown. {fc.get('reason', '')}"
     sections.append({"kind": "text", "title": "Forecast", "body": forecast})
     rep = report("Workforce overview" + (" (platform)" if state.scope == "platform" else ""),
                  f"{r['applied']} applications and {r['joined']} joins in the last {state.days} days.", sections,

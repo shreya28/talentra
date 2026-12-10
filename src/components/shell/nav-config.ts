@@ -35,7 +35,7 @@ const employer: NavSection[] = [
   { title: "Hiring", items: [
     { label: "Interviews", href: "/app/employer/interviews", icon: "calendar", ready: false },
     { label: "Offers", href: "/app/employer/offers", icon: "file-signature", ready: false },
-    { label: "Analytics", href: "/app/analytics", icon: "chart-line", ready: false },
+    { label: "Workforce intelligence", href: "/app/workforce", icon: "chart-line" },
   ] },
   { title: "Organisation", items: [
     { label: "Company", href: "/app/organisation", icon: "building-2", ready: false },
@@ -83,6 +83,7 @@ const admin: NavSection[] = [
     { label: "Organisations", href: "/app/admin/organisations", icon: "building-2", ready: false },
     { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
+    { label: "Workforce intelligence", href: "/app/workforce", icon: "chart-line" },
   ] },
   { title: "Governance", items: [
     { label: "Audit trail", href: "/app/admin/audit", icon: "scroll-text" },
