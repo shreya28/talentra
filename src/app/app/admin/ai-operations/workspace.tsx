@@ -117,7 +117,7 @@ export function AiOperationsWorkspace({ canConfigure }: { canConfigure: boolean 
           <Totals o={overview} />
           <UsageChart series={series} />
           <ProvidersCard p={providers} canConfigure={canConfigure} onChanged={loadProviders} />
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <SimpleTable title="Cost by provider, model and purpose" empty="No successful calls in this period."
               columns={[["provider", "Provider"], ["model", "Model"], ["purpose", "Purpose"], ["calls", "Calls"], ["costUsd", "Cost"], ["unpricedCalls", "Unpriced"]]}
               rows={costs} />

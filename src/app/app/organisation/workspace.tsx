@@ -29,7 +29,7 @@ export function OrganisationWorkspace({ org, currentUserId, cities, industries, 
   org: Org; currentUserId: string; cities: Option[]; industries: Option[]; roleLabels: Record<MemberRole, string>;
 }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
         <ProfileCard org={org} industries={industries} />
         <TeamCard org={org} currentUserId={currentUserId} roleLabels={roleLabels} />
