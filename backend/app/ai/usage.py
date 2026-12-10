@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.ids import uuid7
 from app.core.logging import get_logger, request_id_var
 from app.database.connection import sessionmaker
-from app.database.models import AiUsageRecord
+from app.database.models import AiProviderConfig, AiUsageRecord
 
 log = get_logger("talentra.ai.usage")
 
@@ -31,12 +31,19 @@ class UsageEvent:
     error_code: str | None = None
     contains_personal_data: bool = False
     execution_id: UUID | None = None
+    fallback_from: str | None = None
 
 
-def estimate_cost_usd(provider: str, model: str, input_tokens: int, output_tokens: int) -> Decimal | None:
-    """Returns None when no price is configured: an unknown cost is never shown as zero."""
+def estimate_cost_usd(provider: str, model: str, input_tokens: int, output_tokens: int,
+                      configured: tuple[str | None, Decimal | None, Decimal | None] | None = None) -> Decimal | None:
+    """Returns None when no price is configured: an unknown cost is never shown as zero.
+    `configured` is (model, input price, output price) per million tokens from ai_provider_config;
+    it applies only when the call used that same model. Otherwise AI_MODEL_PRICES_USD is used."""
     if provider == "local":
         return Decimal("0")
+    if configured and configured[0] == model and configured[1] is not None and configured[2] is not None:
+        total = (input_tokens * configured[1] + output_tokens * configured[2]) / Decimal(1_000_000)
+        return total.quantize(Decimal("0.000001"))
     price = get_settings().ai_model_prices_usd.get(f"{provider}:{model}")
     if not price:
         return None
@@ -48,6 +55,8 @@ async def record_usage(event: UsageEvent) -> None:
     """Written in its own transaction, so usage is kept even when the caller's work rolls back."""
     try:
         async with sessionmaker()() as db:
+            row = await db.get(AiProviderConfig, event.provider) if event.provider != "local" else None
+            configured = (row.model, row.input_price_per_mtok_usd, row.output_price_per_mtok_usd) if row else None
             await db.execute(
                 insert(AiUsageRecord).values(
                     id=uuid7(),
@@ -61,11 +70,12 @@ async def record_usage(event: UsageEvent) -> None:
                     latency_ms=event.latency_ms,
                     status=event.status,
                     error_code=event.error_code,
-                    cost_usd=estimate_cost_usd(event.provider, event.model, event.input_tokens, event.output_tokens)
-                    if event.status == "success" else None,
+                    cost_usd=estimate_cost_usd(event.provider, event.model, event.input_tokens, event.output_tokens,
+                                               configured) if event.status == "success" else None,
                     contains_personal_data=event.contains_personal_data,
                     request_id=request_id_var.get(),
                     execution_id=event.execution_id,
+                    fallback_from=event.fallback_from,
                 )
             )
             await db.commit()

@@ -199,7 +199,66 @@ class OpenAICompatibleProvider:
         return sorted({i.removeprefix("models/") for i in ids if i})
 
 
-def build_provider(name: str | None = None, *, require_model: bool = True,
+@dataclass(frozen=True, slots=True)
+class Route:
+    provider: str
+    model: str | None  # None: use the environment's model for that provider
+
+
+_ROUTING_TTL = 15.0
+_routing_cache: dict = {"at": 0.0, "rows": None}
+
+
+def clear_routing_cache() -> None:
+    _routing_cache.update(at=0.0, rows=None)
+
+
+async def _routing_rows() -> list:
+    """Provider routing from ai_provider_config, cached briefly. Keys are never stored there."""
+    if _routing_cache["rows"] is not None and time.monotonic() - _routing_cache["at"] < _ROUTING_TTL:
+        return _routing_cache["rows"]
+    from sqlalchemy import select
+
+    from app.database.connection import sessionmaker
+    from app.database.models import AiProviderConfig
+
+    async with sessionmaker()() as db:
+        rows = (await db.execute(select(AiProviderConfig).order_by(AiProviderConfig.priority))).scalars().all()
+    _routing_cache.update(at=time.monotonic(), rows=list(rows))
+    return _routing_cache["rows"]
+
+
+async def routes(*, structured: bool = False, explicit: str | None = None) -> list[Route]:
+    """
+    The providers to try, in order. An explicit provider is used alone. Otherwise the enabled
+    providers from ai_provider_config whose key is configured, in priority order, skipping those
+    that cannot return structured output when it is needed. With no provider enabled there, the
+    environment default (LLM_PROVIDER) is used, as before AI-10.
+    """
+    s = get_settings()
+    rows = await _routing_rows()
+    if explicit:
+        row = next((r for r in rows if r.provider == explicit), None)
+        return [Route(explicit, row.model if row and row.model else None)]
+    planned = [Route(r.provider, r.model) for r in rows
+               if r.is_enabled and r.model and _key(s, r.provider) and (r.supports_structured_output or not structured)]
+    if planned:
+        return planned
+    if s.llm_provider in PROVIDER_NAMES:
+        return [Route(s.llm_provider, None)]
+    return []
+
+
+async def is_connected(*, structured: bool = False) -> bool:
+    """Whether at least one provider can actually be called (key and model present)."""
+    s = get_settings()
+    for r in await routes(structured=structured):
+        if _key(s, r.provider) and (r.model or getattr(s, f"{r.provider}_model").strip()):
+            return True
+    return False
+
+
+def build_provider(name: str | None = None, *, require_model: bool = True, model: str | None = None,
                    transport: httpx.AsyncBaseTransport | None = None) -> OpenAICompatibleProvider:
     s = get_settings()
     chosen = name or s.llm_provider
@@ -208,7 +267,7 @@ def build_provider(name: str | None = None, *, require_model: bool = True,
     key = _key(s, chosen)
     if not key:
         raise AiNotConfigured(f"Add {chosen.upper()}_API_KEY to the environment to use {PROVIDER_LABELS[chosen]}.")
-    model = getattr(s, f"{chosen}_model").strip()
+    model = (model or getattr(s, f"{chosen}_model")).strip()
     if require_model and not model:
         raise AiNotConfigured(f"Choose a model in {chosen.upper()}_MODEL. GET /api/v1/ai/providers/{chosen}/models lists the models your key can use.")
     return OpenAICompatibleProvider(chosen, key, model, timeout=s.llm_timeout_seconds, max_retries=s.llm_max_retries, transport=transport)
@@ -232,10 +291,36 @@ async def chat(
     personal-data policy, the per-user daily budget; then calls, validates structured output
     (one corrective retry), and records usage.
     """
+    plan = await routes(structured=output_model is not None, explicit=provider)
+    if not plan:
+        raise AiNotConfigured("Enable a provider under AI operations, or set LLM_PROVIDER, and add its API key.")
+    failed_from: str | None = None
+    for i, route in enumerate(plan):
+        last = i == len(plan) - 1
+        try:
+            return await _chat_once(route, messages, purpose=purpose, user_id=user_id,
+                                    contains_personal_data=contains_personal_data, output_model=output_model,
+                                    temperature=temperature, max_tokens=max_tokens, execution_id=execution_id,
+                                    transport=transport, fallback_from=failed_from)
+        except (ProviderError, AiNotConfigured) as exc:
+            # Capability-aware fallback: the next provider in priority order is tried. Refusals
+            # (personal-data policy, budget) are not provider failures and are never retried elsewhere.
+            if last:
+                raise
+            log.warning("provider failed; falling back", extra={"provider": route.provider,
+                                                                 "code": getattr(exc, "provider_code", "not_configured")})
+            failed_from = route.provider
+    raise AssertionError("unreachable")
+
+
+async def _chat_once(route: Route, messages: list[ChatMessage], *, purpose: str, user_id: UUID | None,
+                     contains_personal_data: bool, output_model: type[T] | None, temperature: float, max_tokens: int,
+                     execution_id: UUID | None, transport: httpx.AsyncBaseTransport | None,
+                     fallback_from: str | None) -> ChatResult:
     s = get_settings()
-    client = build_provider(provider, transport=transport)
+    client = build_provider(route.provider, model=route.model, transport=transport)
     base = dict(operation="chat", provider=client.name, model=client.model, purpose=purpose, user_id=user_id,
-                contains_personal_data=contains_personal_data, execution_id=execution_id)
+                contains_personal_data=contains_personal_data, execution_id=execution_id, fallback_from=fallback_from)
     try:
         if contains_personal_data and not personal_data_allowed_externally():
             await record_usage(UsageEvent(**base, status="blocked", error_code="personal_data_policy"))

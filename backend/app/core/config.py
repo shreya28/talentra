@@ -76,6 +76,9 @@ class Settings(BaseSettings):
     # Data pipelines (AI-08): how often the scheduler checks for due pipelines, and the default interval.
     pipeline_check_interval_seconds: int = 300
     pipeline_default_schedule_seconds: int = 900
+    # Active provider health checks send a tiny prompt (a few tokens) to each routable provider.
+    # 0 = off: passive health from real traffic is always available and costs nothing.
+    ai_health_check_interval_seconds: int = 0
 
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).

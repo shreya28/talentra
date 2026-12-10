@@ -28,6 +28,9 @@ celery.conf.beat_schedule = {
     "match-sync": {"task": "talentra.match.sync", "schedule": float(_s.match_sync_interval_seconds)},
     "pipelines-due": {"task": "talentra.pipelines.run_due", "schedule": float(_s.pipeline_check_interval_seconds)},
 }
+if _s.ai_health_check_interval_seconds > 0:
+    celery.conf.beat_schedule["ai-health"] = {"task": "talentra.ai.health_check",
+                                             "schedule": float(_s.ai_health_check_interval_seconds)}
 
 
 @worker_process_init.connect

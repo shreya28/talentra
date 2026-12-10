@@ -634,11 +634,13 @@ model UserAccount {
   ticketsAssigned        SupportTicket[]         @relation("TicketAssignee")
   ticketMessages         SupportTicketMessage[]
 
-  ragEvaluations RagEvaluation[]
-  aiExecutions   AiAgentExecution[]      @relation("AiExecutionUser")
-  aiApprovals    AiApproval[]            @relation("AiApprovalDecidedBy")
-  pipelineRuns   DataPipelineExecution[] @relation("DataPipelineTriggeredBy")
-  qualityReviews DataQualityIssue[]      @relation("DataQualityResolvedBy")
+  ragEvaluations  RagEvaluation[]
+  aiExecutions    AiAgentExecution[]      @relation("AiExecutionUser")
+  aiApprovals     AiApproval[]            @relation("AiApprovalDecidedBy")
+  pipelineRuns    DataPipelineExecution[] @relation("DataPipelineTriggeredBy")
+  qualityReviews  DataQualityIssue[]      @relation("DataQualityResolvedBy")
+  aiProviderEdits AiProviderConfig[]      @relation("AiProviderUpdatedBy")
+  aiHealthChecks  AiProviderHealthCheck[] @relation("AiHealthCheckedBy")
 
   @@index([roleId, status])
   @@index([createdAt])
@@ -2095,6 +2097,7 @@ model AiUsageRecord {
   containsPersonalData Boolean      @default(false) @map("contains_personal_data")
   requestId            String?      @map("request_id") @db.VarChar(64)
   executionId          String?      @map("execution_id") @db.Uuid // agent execution, once agents exist
+  fallbackFrom         String?      @map("fallback_from") @db.VarChar(30) // provider that failed before this one was tried
   createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user UserAccount? @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -2103,6 +2106,43 @@ model AiUsageRecord {
   @@index([userId, createdAt])
   @@index([provider, model, createdAt])
   @@map("ai_usage_record")
+}
+
+/// Provider routing set by platform administrators (AI-10). API keys never live here: they stay in
+/// the environment. A provider is used only when it is enabled here AND its key is configured.
+model AiProviderConfig {
+  provider                 String   @id @db.VarChar(30) // gemini | xai | openai
+  isEnabled                Boolean  @default(false) @map("is_enabled")
+  model                    String?  @db.VarChar(120)
+  priority                 Int      @unique @db.SmallInt // 1 = tried first; lower numbers win
+  supportsStructuredOutput Boolean  @default(true) @map("supports_structured_output")
+  inputPricePerMtokUsd     Decimal? @map("input_price_per_mtok_usd") @db.Decimal(12, 4)
+  outputPricePerMtokUsd    Decimal? @map("output_price_per_mtok_usd") @db.Decimal(12, 4)
+  updatedById              String?  @map("updated_by_id") @db.Uuid
+  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy UserAccount? @relation("AiProviderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("ai_provider_config")
+}
+
+/// Explicit connectivity checks (manual, or scheduled when enabled). Passive health is derived
+/// from ai_usage_record instead, so it costs nothing.
+model AiProviderHealthCheck {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  provider    String   @db.VarChar(30)
+  model       String?  @db.VarChar(120)
+  ok          Boolean
+  latencyMs   Int?     @map("latency_ms")
+  errorCode   String?  @map("error_code") @db.VarChar(60)
+  trigger     String   @db.VarChar(20) // manual | schedule
+  checkedById String?  @map("checked_by_id") @db.Uuid
+  checkedAt   DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  checkedBy UserAccount? @relation("AiHealthCheckedBy", fields: [checkedById], references: [id], onDelete: SetNull)
+
+  @@index([provider, checkedAt])
+  @@map("ai_provider_health_check")
 }
 
 enum RagDocumentStatus {

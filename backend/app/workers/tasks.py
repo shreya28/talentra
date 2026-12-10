@@ -148,3 +148,20 @@ def pipelines_run_task(self, codes: list[str], full: bool = False, user_id: str 
 
     return run_async(lambda: run_now(check_codes(codes), full, UUID(user_id) if user_id else None))
 
+
+
+@celery.task(name="talentra.ai.health_check", bind=True, max_retries=0)
+def ai_health_check_task(self) -> dict:
+    """Checks each routable provider with a fixed, data-free prompt (only when scheduled by config)."""
+    async def run() -> dict:
+        from app.ai import llm, operations
+        from app.database.connection import sessionmaker
+
+        out = {}
+        async with sessionmaker()() as db:
+            for route in await llm.routes():
+                out[route.provider] = (await operations.check_provider(db, route.provider, trigger="schedule", user_id=None))["ok"]
+            await db.commit()
+        return out
+
+    return run_async(run)

@@ -137,7 +137,7 @@ Useful checks:
 | `npm run typecheck` | Generates route types, then runs `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm test` | Integration tests (migrates and seeds `TEST_DATABASE_URL` first) |
-| `npm run test:backend` | FastAPI tests in Docker (179), including Python/TypeScript access-policy parity, document ingestion, permission-filtered retrieval, matching fairness, agent approvals, data pipelines and workforce intelligence |
+| `npm run test:backend` | FastAPI tests in Docker (190), including Python/TypeScript access-policy parity, document ingestion, permission-filtered retrieval, matching fairness, agent approvals, data pipelines, workforce intelligence and AI provider routing |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:seed` | Seed reference data, plus demo data if not already present |
 | `npm run db:reset` | **Destructive:** drop all data, re-apply migrations, re-seed |

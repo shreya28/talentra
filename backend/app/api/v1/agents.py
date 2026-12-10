@@ -75,7 +75,7 @@ async def list_agents(user: SessionUser = Depends(current_user)) -> dict:
         "agents": [{"name": s.name, "label": s.label, "description": s.description, "approval": s.approval_mode != "none"}
                    for s in service.AGENTS.values() if s.allowed(user)],
         # Whether a language model is connected; vendor and model names are not shown here.
-        "languageModel": "connected" if service.model_connected() else "not_connected",
+        "languageModel": "connected" if await service.model_connected() else "not_connected",
     }}
 
 

@@ -525,3 +525,40 @@ The page and the API apply the same rule. Every figure is an aggregate. The serv
 - Exporting a report.
 - Recruiter-level performance, which is deliberately left out: ranking individual staff needs a policy decision. `[CONFIRM: whether recruiter-level performance should be shown, and to whom]`
 
+## 20. Implementation notes (AI-10)
+
+AI operations covers usage, cost, latency, errors, request history, provider routing and health.
+
+**Data.**
+- `ai_usage_record` already records every model call, including refusals. It now also records `fallback_from`.
+- `ai_provider_config` holds one row per approved provider (Gemini, xAI Grok, OpenAI): enabled, model, priority, whether it can return structured output, and prices per million tokens.
+- `ai_provider_health_check` records explicit connectivity checks.
+- API keys are never stored in the database. They stay in the server environment, and the API rejects any attempt to send one.
+
+**Routing and fallback** (`app/ai/llm.py`).
+- A call goes to the enabled providers that have a key, in priority order.
+- A call that needs a structured answer skips providers marked as unable to return one.
+- If a provider fails (a timeout, an HTTP error, a malformed answer, or invalid structured output after one corrective retry), the next provider is tried. Both calls are recorded, and the second carries `fallback_from`.
+- Refusals are not provider failures and are never retried elsewhere. These are the personal-data policy and the daily token budget.
+- An explicit provider (used by health checks) is called on its own.
+- With no provider enabled, the environment default `LLM_PROVIDER` is used, as before AI-10.
+- Routing is read from the database and cached for 15 seconds per process.
+
+**Cost.**
+- A call is priced from `ai_provider_config` when it used the configured model. Otherwise `AI_MODEL_PRICES_USD` applies.
+- An unknown price stays empty and is counted as *unpriced*, never as free.
+- Local embedding and reranking models cost nothing per call.
+
+**Health.**
+- **Passive** health comes from the last hour of real traffic, at no cost. A provider is *degraded* above a 20% error rate. The other states are *no recent traffic* and *no API key*.
+- **Active** checks send a fixed, data-free prompt. They run on *Check now*, or on a schedule when `AI_HEALTH_CHECK_INTERVAL_SECONDS` is above 0 (it defaults to 0, because each check spends a few tokens).
+
+**API** (`/api/v1/ai-operations`).
+- Readable with `analytics:platform`: `overview`, `usage` (per day), `costs`, `latency`, `errors`, `requests` (paginated metadata, never prompt or answer text), `providers` and `providers/{p}/check`.
+- `PATCH providers/{p}` needs `billing:manage_all` (super administrators only), because routing changes spend. Enabling a provider requires a model and a configured key. Priorities stay unique: the provider holding the requested priority swaps with it.
+- Changes and checks are audited.
+
+**Page:** `/app/admin/ai-operations`.
+
+**Evaluations.** Retrieval evaluations (AI-05) and the matching fairness monitor (AI-06) keep their own endpoints. The AI operations page does not duplicate them.
+

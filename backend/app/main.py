@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 
-from app.api.v1 import agents, ai, documents, health, match, me, pipelines, rag, recruitment, workforce
+from app.api.v1 import agents, ai, ai_operations, documents, health, match, me, pipelines, rag, recruitment, workforce
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging, get_logger, request_id_var, user_id_var
@@ -83,6 +83,7 @@ def create_app() -> FastAPI:
     scoped.include_router(agents.router)
     scoped.include_router(pipelines.router)
     scoped.include_router(workforce.router)
+    scoped.include_router(ai_operations.router)
     v1.include_router(scoped)
     app.include_router(v1)
     return app

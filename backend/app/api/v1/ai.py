@@ -30,8 +30,7 @@ platform_admin = require_permission("analytics:platform")
 async def status(user: SessionUser = Depends(current_user)) -> dict:
     s = get_settings()
     providers = llm.provider_status(s)
-    active = next((p for p in providers if p["default"]), None)
-    mode = "connected" if active and active["ready"] else "development"
+    mode = "connected" if await llm.is_connected() else "development"
     data: dict = {
         "mode": mode,
         "message": None if mode == "connected" else "Development mode: no language model is connected. Search, matching and analytics still use real data.",

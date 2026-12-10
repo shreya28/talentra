@@ -203,7 +203,34 @@ class AiUsageRecord(Base):
     contains_personal_data: Mapped[bool] = mapped_column(Boolean)
     request_id: Mapped[str | None] = mapped_column(String(64))
     execution_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    fallback_from: Mapped[str | None] = mapped_column(String(30))
     created_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiProviderConfig(Base):
+    __tablename__ = "ai_provider_config"
+    provider: Mapped[str] = mapped_column(String(30), primary_key=True)
+    is_enabled: Mapped[bool] = mapped_column(Boolean)
+    model: Mapped[str | None] = mapped_column(String(120))
+    priority: Mapped[int] = mapped_column(Integer)
+    supports_structured_output: Mapped[bool] = mapped_column(Boolean)
+    input_price_per_mtok_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    output_price_per_mtok_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    updated_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    updated_at: Mapped[datetime] = mapped_column(Tz)
+
+
+class AiProviderHealthCheck(Base):
+    __tablename__ = "ai_provider_health_check"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str | None] = mapped_column(String(120))
+    ok: Mapped[bool] = mapped_column(Boolean)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(60))
+    trigger: Mapped[str] = mapped_column(String(20))
+    checked_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID)
+    checked_at: Mapped[datetime] = mapped_column(Tz)
 
 
 class Resume(Base):

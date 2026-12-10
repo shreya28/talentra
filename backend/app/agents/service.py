@@ -313,7 +313,6 @@ async def cancel(db: AsyncSession, user: SessionUser, execution_id: UUID) -> Non
     await db.commit()
 
 
-def model_connected() -> bool:
-    s = get_settings()
-    return any(p["ready"] and p["default"] for p in llm.provider_status(s))
+async def model_connected() -> bool:
+    return await llm.is_connected()
 

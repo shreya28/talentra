@@ -168,7 +168,7 @@ async def _evaluate_answers(db, items: list[dict], doc_ids: list[UUID], key_of: 
                             run_by_id: UUID | None) -> dict:
     if not items:
         return {"status": "not_run", "reason": "no answer questions in the dataset"}
-    if not any(p["default"] and p["ready"] for p in llm.provider_status()):
+    if not await llm.is_connected():
         return {"status": "not_run", "reason": "development mode: no language model is connected"}
     rows = []
     for item in items:
