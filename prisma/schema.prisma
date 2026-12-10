@@ -587,6 +587,8 @@ model UserAccount {
   // organisations & licences
   memberships           OrganisationMember[]
   invitationsSent       OrganisationInvitation[] @relation("InvitationSender")
+  paymentsRecorded      PaymentOrder[]           @relation("PaymentRecordedBy")
+  ledgerEntriesPosted   WalletLedgerEntry[]      @relation("LedgerEntryCreatedBy")
   invitationsAccepted   OrganisationInvitation[] @relation("InvitationAcceptor")
   organisationsVerified Organisation[]           @relation("OrganisationVerifier")
   aiUsageRecords        AiUsageRecord[]
@@ -1857,9 +1859,12 @@ model WalletLedgerEntry {
   referenceType  String?         @map("reference_type") @db.VarChar(40)
   referenceId    String?         @map("reference_id") @db.Uuid
   idempotencyKey String          @unique @map("idempotency_key") @db.VarChar(80)
+  note           String?         @db.VarChar(300) // required for administrator adjustments
+  createdById    String?         @map("created_by_id") @db.Uuid // who posted it, when a person did
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
 
   wallet       Wallet        @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  createdBy    UserAccount?  @relation("LedgerEntryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   paymentOrder PaymentOrder? @relation(fields: [paymentOrderId], references: [id], onDelete: SetNull)
 
   @@index([walletId, createdAt])
@@ -1879,10 +1884,12 @@ model PaymentOrder {
   providerOrderRef   String?       @unique @map("provider_order_ref") @db.VarChar(120)
   providerPaymentRef String?       @map("provider_payment_ref") @db.VarChar(120)
   failureReason      String?       @map("failure_reason") @db.VarChar(300)
+  recordedById       String?       @map("recorded_by_id") @db.Uuid // set for payments a Talentra administrator records by hand (provider "manual")
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user          UserAccount         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  recordedBy    UserAccount?        @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
   subscription  Subscription?       @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   invoice       Invoice?
   refunds       Refund[]

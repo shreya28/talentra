@@ -3,6 +3,9 @@ import { PageHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getOrganisation, MEMBER_ROLE_LABELS } from "@/server/organisations";
+import { billingOverview, listPlans } from "@/server/billing";
+import { hasPermission } from "@/lib/auth/permissions";
+import { BillingWorkspace } from "@/app/app/billing/workspace";
 import { OrganisationWorkspace } from "@/app/app/organisation/workspace";
 import { VerificationDecision } from "../verification-decision";
 
@@ -25,6 +28,12 @@ export default async function AdminOrganisationPage({ params }: PageProps<"/app/
         actions={org.verificationStatus === "pending" && <VerificationDecision id={org.id} name={org.name} />}
       />
       <OrganisationWorkspace org={org} currentUserId={user.id} cities={cities.map((c) => ({ id: c.id, label: `${c.name}, ${c.state.name}` }))} industries={industries} roleLabels={MEMBER_ROLE_LABELS} />
+      {hasPermission(user.role, "billing:manage_all") && (
+        <section aria-labelledby="org-billing" className="mt-10 space-y-4">
+          <h2 id="org-billing" className="text-lg font-semibold text-fg">Billing</h2>
+          <BillingWorkspace overview={await billingOverview(user, org.id)} plans={await listPlans(user)} />
+        </section>
+      )}
     </>
   );
 }

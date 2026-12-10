@@ -39,7 +39,7 @@ const employer: NavSection[] = [
   ] },
   { title: "Organisation", items: [
     { label: "Company", href: "/app/organisation", icon: "building-2" },
-    { label: "Billing", href: "/app/billing", icon: "wallet", ready: false },
+    { label: "Billing", href: "/app/billing", icon: "wallet" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
 ];
@@ -64,6 +64,7 @@ const consultant: NavSection[] = [
     { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox", ready: false },
     { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
     { label: "Consultancy", href: "/app/organisation", icon: "building-2" },
+    { label: "Billing", href: "/app/billing", icon: "wallet" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
 ];
@@ -96,8 +97,13 @@ const admin: NavSection[] = [
   ] },
 ];
 
+// Money is managed by super administrators only (billing:manage_all), so only they see Plans.
+const superAdmin: NavSection[] = admin.map((sec) =>
+  sec.title === "Governance" ? { ...sec, items: [...sec.items.slice(0, 3), { label: "Plans", href: "/app/admin/billing", icon: "wallet" }, ...sec.items.slice(3)] } : sec,
+);
+
 export const NAV: Record<Role, NavSection[]> = {
-  super_admin: admin,
+  super_admin: superAdmin,
   admin,
   account_admin: employer,
   employer,

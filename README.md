@@ -145,7 +145,7 @@ Useful checks:
 
 ## Tests
 
-`npm test` runs 59 integration tests against the test database. They cover:
+`npm test` runs 68 integration tests against the test database. They cover:
 
 - **Auth:** registration, duplicate emails, password rules, generic sign-in errors, lockout after five failures, suspended accounts, the device limit, and a concurrent-login race.
 - **Access control:** recruiter company and assignment scoping (denials audited), consultant restrictions (open jobs only, own submissions only), "Employers only" visibility hidden from consultants, user and organisation blocks.
@@ -153,6 +153,7 @@ Useful checks:
 - **Profile strength:** always derived from stored data.
 - **Applications:** apply, duplicate applications, answer types, resume ownership, state-machine transitions, shortlist entries, candidate withdrawal, and job create/publish.
 - **Organisations:** members see their own organisation only (outsiders get 404, non-administrators 403, audited), colleagues' emails hidden from non-administrators, GSTIN/CIN format checks, verification decided only by platform administrators and re-opened when legal identity changes, one headquarters, invitations stored as hashes and accepted only by the invited email with the matching role, at least one administrator kept, removal ending sessions, seats and job access, and recruiter assignment limited to the job's own active recruiters.
+- **Billing:** billing visible only to organisation administrators and super administrators, seats within the licence limit (one winner when two requests race for the last seat), licence and plan changes by super administrators only and audited, subscriptions matched to the organisation type, manual payments recorded once and attributed, and a wallet that never goes negative, with append-only entries enforced by the database.
 - **Database:** append-only audit and ledger tables, wallet balance and salary checks, one primary resume, and secret redaction in audit metadata.
 
 ## Project layout
