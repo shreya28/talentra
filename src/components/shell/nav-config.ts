@@ -38,7 +38,7 @@ const employer: NavSection[] = [
     { label: "Workforce intelligence", href: "/app/workforce", icon: "chart-line" },
   ] },
   { title: "Organisation", items: [
-    { label: "Company", href: "/app/organisation", icon: "building-2", ready: false },
+    { label: "Company", href: "/app/organisation", icon: "building-2" },
     { label: "Billing", href: "/app/billing", icon: "wallet", ready: false },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
@@ -63,6 +63,7 @@ const consultant: NavSection[] = [
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
     { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox", ready: false },
     { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
+    { label: "Consultancy", href: "/app/organisation", icon: "building-2" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
 ];
@@ -72,6 +73,7 @@ const placement: NavSection[] = [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Students", href: "/app/students", icon: "graduation-cap", ready: false },
     { label: "Opportunities", href: "/app/jobs", icon: "briefcase" },
+    { label: "Institution", href: "/app/organisation", icon: "building-2" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
 ];
@@ -80,7 +82,7 @@ const admin: NavSection[] = [
   { items: [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Users", href: "/app/admin/users", icon: "users" },
-    { label: "Organisations", href: "/app/admin/organisations", icon: "building-2", ready: false },
+    { label: "Organisations", href: "/app/admin/organisations", icon: "building-2" },
     { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
     { label: "Workforce intelligence", href: "/app/workforce", icon: "chart-line" },

@@ -585,9 +585,12 @@ model UserAccount {
   blockedByCandidates  CandidateBlock[]
 
   // organisations & licences
-  memberships    OrganisationMember[]
-  aiUsageRecords AiUsageRecord[]
-  licenceSeats   LicenceSeat[]
+  memberships           OrganisationMember[]
+  invitationsSent       OrganisationInvitation[] @relation("InvitationSender")
+  invitationsAccepted   OrganisationInvitation[] @relation("InvitationAcceptor")
+  organisationsVerified Organisation[]           @relation("OrganisationVerifier")
+  aiUsageRecords        AiUsageRecord[]
+  licenceSeats          LicenceSeat[]
 
   // candidate
   candidateProfile CandidateProfile?
@@ -778,24 +781,27 @@ model CandidateBlock {
 // ─────────────────── Module 5 — Organisations & accounts ───────────────────
 
 model Organisation {
-  id                   String             @id @default(uuid(7)) @db.Uuid
-  type                 OrganisationType
-  name                 String             @db.VarChar(200)
-  slug                 String             @unique @db.VarChar(220)
-  legalName            String?            @map("legal_name") @db.VarChar(250)
-  industryId           String?            @map("industry_id") @db.Uuid
-  parentOrganisationId String?            @map("parent_organisation_id") @db.Uuid
-  website              String?            @db.VarChar(300)
-  description          String?
-  logoUrl              String?            @map("logo_url") @db.VarChar(500)
-  sizeBand             String?            @map("size_band") @db.VarChar(20)
-  taxIdentifier        String?            @map("tax_identifier") @db.VarChar(30) // e.g. GSTIN
-  registrationNumber   String?            @map("registration_number") @db.VarChar(40) // e.g. CIN
-  verificationStatus   VerificationStatus @default(unverified) @map("verification_status")
-  status               AccountStatus      @default(active)
-  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt            DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  id                      String             @id @default(uuid(7)) @db.Uuid
+  type                    OrganisationType
+  name                    String             @db.VarChar(200)
+  slug                    String             @unique @db.VarChar(220)
+  legalName               String?            @map("legal_name") @db.VarChar(250)
+  industryId              String?            @map("industry_id") @db.Uuid
+  parentOrganisationId    String?            @map("parent_organisation_id") @db.Uuid
+  website                 String?            @db.VarChar(300)
+  description             String?
+  logoUrl                 String?            @map("logo_url") @db.VarChar(500)
+  sizeBand                String?            @map("size_band") @db.VarChar(20)
+  taxIdentifier           String?            @map("tax_identifier") @db.VarChar(30) // e.g. GSTIN
+  registrationNumber      String?            @map("registration_number") @db.VarChar(40) // e.g. CIN
+  verificationStatus      VerificationStatus @default(unverified) @map("verification_status")
+  verificationNote        String?            @map("verification_note") @db.VarChar(500)
+  verificationDecidedAt   DateTime?          @map("verification_decided_at") @db.Timestamptz(6)
+  verificationDecidedById String?            @map("verification_decided_by_id") @db.Uuid
+  status                  AccountStatus      @default(active)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt               DateTime?          @map("deleted_at") @db.Timestamptz(6)
 
   industry        Industry?              @relation(fields: [industryId], references: [id], onDelete: SetNull)
   parent          Organisation?          @relation("OrganisationHierarchy", fields: [parentOrganisationId], references: [id], onDelete: SetNull)
@@ -812,7 +818,9 @@ model Organisation {
   wallets         Wallet[]
   outreachBatches OutreachBatch[]
 
-  ragDocuments RagDocument[]
+  ragDocuments          RagDocument[]
+  invitations           OrganisationInvitation[]
+  verificationDecidedBy UserAccount?             @relation("OrganisationVerifier", fields: [verificationDecidedById], references: [id], onDelete: SetNull)
 
   @@index([type, status])
   @@index([name])
@@ -854,6 +862,31 @@ model OrganisationMember {
   @@unique([organisationId, userId])
   @@index([userId, isActive])
   @@map("organisation_member")
+}
+
+/// A pending invitation to join an organisation. Only the SHA-256 of the token is stored; the link
+/// is shown once to the inviter (email delivery is not configured).
+model OrganisationInvitation {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organisationId String     @map("organisation_id") @db.Uuid
+  email          String     @db.VarChar(254)
+  memberRole     MemberRole @map("member_role")
+  title          String?    @db.VarChar(120)
+  tokenHash      String     @unique @map("token_hash") @db.Char(64)
+  invitedById    String     @map("invited_by_id") @db.Uuid
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(6)
+  acceptedAt     DateTime?  @map("accepted_at") @db.Timestamptz(6)
+  acceptedUserId String?    @map("accepted_user_id") @db.Uuid
+  revokedAt      DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  invitedBy    UserAccount  @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+  acceptedUser UserAccount? @relation("InvitationAcceptor", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, createdAt])
+  @@index([email])
+  @@map("organisation_invitation")
 }
 
 // ─────────────────── Module 2 — Candidate profile ───────────────────

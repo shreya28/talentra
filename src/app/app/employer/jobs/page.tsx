@@ -25,6 +25,7 @@ export default async function EmployerJobsPage({ searchParams }: PageProps<"/app
   const { status: rawStatus } = await searchParams;
   const status = TABS.includes(rawStatus as (typeof TABS)[number]) && rawStatus !== "all" ? (rawStatus as Exclude<(typeof TABS)[number], "all">) : undefined;
   const canManage = hasPermission(user.role, "job:manage_org");
+  const canAssign = hasPermission(user.role, "job:assign_recruiter");
   const scope = workableJobsWhere(user);
 
   const [jobs, counts] = await Promise.all([
@@ -104,7 +105,7 @@ export default async function EmployerJobsPage({ searchParams }: PageProps<"/app
                   {showRecruiters && <TD className="text-[13px]">{j.assignments.map((a) => a.recruiter.fullName).join(", ") || "—"}</TD>}
                   <TD className="whitespace-nowrap">{j.publishedAt ? format(j.publishedAt, "d MMM yyyy") : "—"}</TD>
                   <TD className="whitespace-nowrap">{j.expiresAt ? format(j.expiresAt, "d MMM yyyy") : "—"}</TD>
-                  <TD>{canManage && <JobStateMenu id={j.id} status={j.status} title={`${j.title}, ${crossOrg ? `${j.organisation.name}, ` : ""}${j.city?.name ?? "Remote"}`} />}</TD>
+                  <TD>{canManage && <JobStateMenu id={j.id} status={j.status} canAssign={canAssign} title={`${j.title}, ${crossOrg ? `${j.organisation.name}, ` : ""}${j.city?.name ?? "Remote"}`} />}</TD>
                 </TR>
               ))}
             </tbody>

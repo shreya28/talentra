@@ -59,7 +59,8 @@ function toResponse(err: unknown) {
     if (err.code === "P2002") {
       return NextResponse.json<ApiFailure>({ error: { code: "CONFLICT", message: "A record with these details already exists" } }, { status: 409 });
     }
-    if (err.code === "P2025") {
+    if (err.code === "P2025" || err.code === "P2023") {
+      // P2023: a malformed id (e.g. not a UUID) in the path. It cannot match a record.
       return NextResponse.json<ApiFailure>({ error: { code: "NOT_FOUND", message: "Record not found" } }, { status: 404 });
     }
     if (err.code === "P2003" || err.code === "P2004") {

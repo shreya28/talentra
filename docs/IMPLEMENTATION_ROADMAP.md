@@ -2,7 +2,7 @@
 
 This is the record to resume from. A milestone counts as **Done** only when its implementation exists **and** its verification (tests plus a browser or API check) has passed.
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 | Milestone | Scope | Status | Verification evidence |
 |---|---|---|---|
@@ -20,6 +20,21 @@ _Last updated: 2026-12-09_
 | AI-12 | Integration and QA across all modules | Not started | — |
 | AI-13 | Production readiness: docs, deployment, security and performance review | Not started | — |
 
+## Core business modules
+
+These complete the product around the AI platform, in dependency order. Same definition of Done.
+
+| Milestone | Scope | Status | Verification evidence |
+|---|---|---|---|
+| BM-01 | Organisation management: profile, GSTIN/CIN, offices, verification requests and decisions, team invitations, member roles and removal, recruiter assignment, platform organisation list | **Done** (2026-12-10), except a signed-in browser check | Vitest: 59 passed (12 new in `tests/organisations.test.ts`). These cover scope (404 for outsiders, 403 for non-administrators with the refusal audited), emails hidden from non-administrators, identifier formats and unknown fields rejected, verification needing legal identity, decided only by platform administrators, notified and re-opened after an identity change, a single headquarters, invitations stored as hashes with the email kept out of the audit, the matching platform role on acceptance, refusals for wrong roles, duplicates, revoked links, another person's email and members of another organisation, at least one administrator, removal ending sessions, assignments and job access, and assignment limited to the job's own active recruiters with notification and audit. Backend 190 passed; typecheck and lint clean. Browser: the invalid-invitation page rendered; the signed-in pages (`/app/organisation`, `/app/admin/organisations`, the recruiters dialog) are not yet checked because the browser session needs the user to sign in. Not done: email delivery of invitations (no email provider is configured; the inviter copies a one-time link) and licence seat assignment (next, with billing). |
+| BM-02 | Licences and seats, plans, wallet and billing | Not started | — |
+| BM-03 | Interviews and offers | Not started | — |
+| BM-04 | Candidate search, profile views and downloads | Not started | — |
+| BM-05 | Sourcing requests and outreach (consultants) | Not started | — |
+| BM-06 | Placement officer and institution workflows | Not started | — |
+| BM-07 | Gig marketplace | Not started | — |
+| BM-08 | Community, support tickets and reference-data administration | Not started | — |
+
 ## Order of work
 
 ```
@@ -36,7 +51,7 @@ UI → validation → API → authentication → authorisation → business logi
 
 ## Rules carried over from the existing build
 
-- The Next.js test suite (47 tests) must pass before and after every milestone.
+- The Next.js test suite (59 tests at BM-01) must pass before and after every milestone.
 - No dashboard shows a number that doesn't come from a database query.
 - With no LLM key configured, the UI says "Development mode: no language model connected", never a fabricated answer.
 - Nothing is committed or pushed without the product owner's go-ahead.
