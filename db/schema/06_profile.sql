@@ -35,6 +35,10 @@ CREATE TABLE candidate_profile (
   CONSTRAINT ck_candidate_profile_full_name CHECK (length(btrim(full_name)) > 0)
 );
 CREATE INDEX idx_candidate_profile_current_city_id ON candidate_profile (current_city_id) WHERE deleted_at IS NULL AND is_open_to_work;
+-- Recruiter search (Q02) reads profiles of a city in ranking order and stops at the page size, so the
+-- row-level security policy runs on tens of rows instead of the whole city (D-029; p95 225 -> 15 ms measured).
+CREATE INDEX idx_candidate_profile_city_ranking ON candidate_profile (current_city_id, completion_score DESC NULLS LAST, id)
+  WHERE deleted_at IS NULL AND is_open_to_work;
 CREATE INDEX idx_candidate_profile_full_name ON candidate_profile USING gin (full_name gin_trgm_ops);
 COMMENT ON TABLE candidate_profile IS 'A job seeker''s profile; one per account. Soft-deleted, then anonymised by the erasure job (WF-14). Visibility to employers is filtered by row-level security and blocks (REQ-033). {module:M02, delete:soft}';
 COMMENT ON COLUMN candidate_profile.full_name IS 'Name as on the candidate''s documents, any script (UTF-8). e.g. பிரியா கண்ணன் {class:personal, mask:name, retain:3y_inactive}';

@@ -184,6 +184,9 @@ CREATE TABLE job_application (
 );
 CREATE UNIQUE INDEX uq_job_application_job_requirement_id_candidate_profile_id ON job_application (job_requirement_id, candidate_profile_id) WHERE withdrawn_at IS NULL;
 CREATE INDEX idx_job_application_candidate_profile_id ON job_application (candidate_profile_id, created_at DESC);
+-- Found by the full-scale query set (Q10, D-028): foreign keys that are queried or that a delete must follow.
+CREATE INDEX idx_job_application_consultant_request_id ON job_application (consultant_request_id) WHERE consultant_request_id IS NOT NULL;
+CREATE INDEX idx_job_application_resume_version_id ON job_application (resume_version_id) WHERE resume_version_id IS NOT NULL;
 CREATE INDEX idx_job_application_job_requirement_id_status ON job_application (job_requirement_id, application_status_id);
 CREATE INDEX idx_job_application_created_at ON job_application USING brin (created_at);
 COMMENT ON TABLE job_application IS 'A candidate''s application to a requirement (REQ-040). One live application per candidate and requirement; re-applying is allowed only after withdrawal (A-09). Not partitioned at laptop scale; full-scale plan in D-019. {module:M03, delete:never}';

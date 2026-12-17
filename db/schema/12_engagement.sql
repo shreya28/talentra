@@ -215,6 +215,6 @@ CREATE TABLE external_reference (
   CONSTRAINT fk_external_reference_integration_boundary_id FOREIGN KEY (integration_boundary_id) REFERENCES integration_boundary (id) ON UPDATE RESTRICT ON DELETE RESTRICT,
   CONSTRAINT ck_external_reference_entity_table CHECK (entity_table ~ '^[a-z][a-z0-9_]*$')
 );
-COMMENT ON TABLE external_reference IS 'Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in the integration design note. {module:X, delete:hard}';
+COMMENT ON TABLE external_reference IS 'Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in docs/ddd/deliverables/integration-boundaries.md. {module:X, delete:hard}';
 COMMENT ON COLUMN external_reference.external_id IS 'Id in the other system. e.g. HR-EMP-004417';
 COMMENT ON COLUMN external_reference.last_synced_at IS 'Last successful sync. NULL: mapped but never synced. e.g. 2026-12-15 01:00:00+00';

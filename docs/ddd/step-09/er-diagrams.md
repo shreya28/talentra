@@ -6,7 +6,7 @@
 One diagram per module. Lookups, the audit-column links to `user_account` and links to master data are left out so the business structure is readable; the data dictionary lists every foreign key. Tables from other modules appear as plain boxes where a link crosses the boundary.
 
 
-## M02 Candidate profile
+## M02 Profile
 
 ```mermaid
 erDiagram
@@ -40,7 +40,7 @@ erDiagram
     user_account ||--o| candidate_profile : "user_account_id"
 ```
 
-## M03 Organisations
+## M03 Jobs and applications
 
 ```mermaid
 erDiagram
@@ -66,7 +66,7 @@ erDiagram
     user_account ||--o{ job_search : "user_account_id"
 ```
 
-## M04 Jobs and applications
+## M04 Administration (identity, consent, audit)
 
 ```mermaid
 erDiagram
@@ -82,7 +82,7 @@ erDiagram
     user_account ||--o{ user_role : "user_account_id"
 ```
 
-## M05 Sourcing and consultants
+## M05 Organisation and account
 
 ```mermaid
 erDiagram
@@ -120,7 +120,7 @@ erDiagram
     user_account ||--o| gig_worker_profile : "user_account_id"
 ```
 
-## M07 Licences and sessions
+## M07 Licences, seats, devices and sessions
 
 ```mermaid
 erDiagram
@@ -134,7 +134,7 @@ erDiagram
     user_device ||--o{ user_session : "user_device_id"
 ```
 
-## M08 Billing and wallet
+## M08 Sourcing and consultant requests
 
 ```mermaid
 erDiagram
@@ -149,7 +149,7 @@ erDiagram
     wallet_ledger_entry |o--o{ outreach_recipient : "wallet_ledger_entry_id"
 ```
 
-## M09 Identity, consent and audit
+## M09 Subscriptions, wallet, payments and downloads
 
 ```mermaid
 erDiagram
@@ -176,7 +176,7 @@ erDiagram
     wallet_ledger_entry |o--o| wallet_ledger_entry : "reverses_entry_id"
 ```
 
-## M10 Notifications and engagement
+## M10 Notifications, preferences and community
 
 ```mermaid
 erDiagram

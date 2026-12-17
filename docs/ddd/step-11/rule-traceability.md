@@ -26,6 +26,8 @@ Each rule's enforcement point is read from the database (functions and triggers 
 | BR-025 | constraint |  | T-045 | T-046 |
 | BR-030 | `trg_assessment_score` | `assessment_attempt` | T-048 | T-047 |
 | BR-041 | `trg_consultant_request_open` | `consultant_request` | T-073 | T-023 |
+| BR-042 | `erase_user`, `erasure_execute_due` |  | T-078 | T-079 |
+| BR-043 | `erasure_execute_due`, `erasure_open_inactive` |  | T-080, T-081 | T-082 |
 
 ## Requirement, access and data-quality tests
 
@@ -39,6 +41,9 @@ Each rule's enforcement point is read from the database (functions and triggers 
 | DQ | T-071 | positive | Every lookup value has an English label |
 | DQ | T-072 | positive | Tamil falls back to English when a translation is missing |
 | REQ-031 | T-056 | positive | A hidden profile is invisible to employers |
+| REQ-031 | T-089 | positive | Interviews follow the application: another employer sees none of Northwind's |
+| REQ-031 | T-084 | positive | Profile details follow profile visibility: the employer applied to sees the skills, another does not |
+| REQ-031 | T-085 | negative | An employer cannot add a skill to a candidate's profile |
 | REQ-031 | T-057 | positive | An application-only profile is visible to the employer applied to |
 | REQ-031 | T-058 | positive | An application-only profile is invisible to other employers |
 | REQ-031 | T-059 | positive | A candidate sees their own profile, and only that |
@@ -52,12 +57,16 @@ Each rule's enforcement point is read from the database (functions and triggers 
 | REQ-034 | T-062 | negative | A former member cannot post for their old organisation |
 | REQ-034 | T-063 | negative | A recruiter cannot create a candidate account |
 | REQ-034 | T-064 | positive | Anyone can self-register |
+| REQ-035 | T-086 | positive | A block is audited by the database whoever writes it |
+| REQ-035 | T-087 | positive | A verification decision and a role grant are audited |
 | REQ-036 | T-049 | negative | Subscription periods cannot overlap |
 | REQ-036 | T-050 | positive | A renewal period starting when the last one ends is accepted |
 | REQ-041 | T-018 | negative | No second active application to the same requirement |
 | REQ-041 | T-019 | positive | After withdrawing, the candidate may apply again |
 | REQ-054 | T-065 | positive | A candidate sees who downloaded their profile |
 | REQ-071 | T-027 | negative | A worker cannot be booked for two overlapping gigs |
+| REQ-081 | T-083 | negative | Masking refuses to run on a database that is not a _masked copy |
+| REQ-110 | T-088 | positive | Notifications and consent are private: another user sees none of them |
 
 ## Declarative constraints
 
@@ -78,28 +87,90 @@ Each rule's enforcement point is read from the database (functions and triggers 
 | `gig_availability` | `ex_gig_availability_no_overlap` | `EXCLUDE USING gist (gig_worker_profile_id WITH =, available_during WITH &&)` |
 | `organisation_member` | `ex_organisation_member_no_overlap` | `EXCLUDE USING gist (organisation_id WITH =, user_account_id WITH =, org_member_role_id WITH =, valid_during WITH &&)` |
 | `subscription_period` | `ex_subscription_period_no_overlap` | `EXCLUDE USING gist (licence_id WITH =, active_during WITH &&)` |
-| `user_block` | `ex_user_block_user_no_overlap` | `EXCLUDE USING gist (blocker_user_account_id WITH =, blocked_user_account_id WITH =, valid_during WITH &&) WHERE ((blocked_user_account_id IS NOT NULL))` |
 | `user_block` | `ex_user_block_organisation_no_overlap` | `EXCLUDE USING gist (blocker_user_account_id WITH =, blocked_organisation_id WITH =, valid_during WITH &&) WHERE ((blocked_organisation_id IS NOT NULL))` |
+| `user_block` | `ex_user_block_user_no_overlap` | `EXCLUDE USING gist (blocker_user_account_id WITH =, blocked_user_account_id WITH =, valid_during WITH &&) WHERE ((blocked_user_account_id IS NOT NULL))` |
 
 ### Row-level security policies
 
 | Table | Policy | Command |
 |---|---|---|
+| `application_answer` | `pol_application_answer_via_application` | ALL |
+| `application_status_history` | `pol_application_status_history_via_application` | ALL |
+| `assessment_attempt` | `pol_assessment_attempt_delete` | DELETE |
+| `assessment_attempt` | `pol_assessment_attempt_insert` | INSERT |
+| `assessment_attempt` | `pol_assessment_attempt_select` | SELECT |
+| `assessment_attempt` | `pol_assessment_attempt_update` | UPDATE |
 | `audit_event` | `pol_audit_event_insert` | INSERT |
 | `audit_event` | `pol_audit_event_select` | SELECT |
+| `candidate_activity` | `pol_candidate_activity_insert` | INSERT |
+| `candidate_activity` | `pol_candidate_activity_select` | SELECT |
+| `candidate_education` | `pol_candidate_education_delete` | DELETE |
+| `candidate_education` | `pol_candidate_education_insert` | INSERT |
+| `candidate_education` | `pol_candidate_education_select` | SELECT |
+| `candidate_education` | `pol_candidate_education_update` | UPDATE |
+| `candidate_experience` | `pol_candidate_experience_delete` | DELETE |
+| `candidate_experience` | `pol_candidate_experience_insert` | INSERT |
+| `candidate_experience` | `pol_candidate_experience_select` | SELECT |
+| `candidate_experience` | `pol_candidate_experience_update` | UPDATE |
+| `candidate_institution` | `pol_candidate_institution_delete` | DELETE |
+| `candidate_institution` | `pol_candidate_institution_insert` | INSERT |
+| `candidate_institution` | `pol_candidate_institution_select` | SELECT |
+| `candidate_institution` | `pol_candidate_institution_update` | UPDATE |
+| `candidate_language` | `pol_candidate_language_delete` | DELETE |
+| `candidate_language` | `pol_candidate_language_insert` | INSERT |
+| `candidate_language` | `pol_candidate_language_select` | SELECT |
+| `candidate_language` | `pol_candidate_language_update` | UPDATE |
 | `candidate_profile` | `pol_candidate_profile_insert` | INSERT |
 | `candidate_profile` | `pol_candidate_profile_select` | SELECT |
 | `candidate_profile` | `pol_candidate_profile_update` | UPDATE |
+| `candidate_skill` | `pol_candidate_skill_delete` | DELETE |
+| `candidate_skill` | `pol_candidate_skill_insert` | INSERT |
+| `candidate_skill` | `pol_candidate_skill_select` | SELECT |
+| `candidate_skill` | `pol_candidate_skill_update` | UPDATE |
+| `consent_record` | `pol_consent_record_delete` | DELETE |
+| `consent_record` | `pol_consent_record_insert` | INSERT |
+| `consent_record` | `pol_consent_record_select` | SELECT |
+| `consent_record` | `pol_consent_record_update` | UPDATE |
+| `erasure_request` | `pol_erasure_request_delete` | DELETE |
+| `erasure_request` | `pol_erasure_request_insert` | INSERT |
+| `erasure_request` | `pol_erasure_request_select` | SELECT |
+| `erasure_request` | `pol_erasure_request_update` | UPDATE |
+| `interview` | `pol_interview_via_application` | ALL |
+| `job_alert` | `pol_job_alert_delete` | DELETE |
+| `job_alert` | `pol_job_alert_insert` | INSERT |
+| `job_alert` | `pol_job_alert_select` | SELECT |
+| `job_alert` | `pol_job_alert_update` | UPDATE |
 | `job_application` | `pol_job_application_insert` | INSERT |
 | `job_application` | `pol_job_application_select` | SELECT |
 | `job_application` | `pol_job_application_update` | UPDATE |
 | `job_requirement` | `pol_job_requirement_insert` | INSERT |
 | `job_requirement` | `pol_job_requirement_select` | SELECT |
 | `job_requirement` | `pol_job_requirement_update` | UPDATE |
+| `job_search` | `pol_job_search_delete` | DELETE |
+| `job_search` | `pol_job_search_insert` | INSERT |
+| `job_search` | `pol_job_search_select` | SELECT |
+| `job_search` | `pol_job_search_update` | UPDATE |
+| `notification` | `pol_notification_delete` | DELETE |
+| `notification` | `pol_notification_insert` | INSERT |
+| `notification` | `pol_notification_select` | SELECT |
+| `notification` | `pol_notification_update` | UPDATE |
+| `notification_preference` | `pol_notification_preference_delete` | DELETE |
+| `notification_preference` | `pol_notification_preference_insert` | INSERT |
+| `notification_preference` | `pol_notification_preference_select` | SELECT |
+| `notification_preference` | `pol_notification_preference_update` | UPDATE |
+| `offer` | `pol_offer_via_application` | ALL |
 | `profile_download` | `pol_profile_download_insert` | INSERT |
 | `profile_download` | `pol_profile_download_select` | SELECT |
 | `profile_view` | `pol_profile_view_insert` | INSERT |
 | `profile_view` | `pol_profile_view_select` | SELECT |
+| `resume_version` | `pol_resume_version_delete` | DELETE |
+| `resume_version` | `pol_resume_version_insert` | INSERT |
+| `resume_version` | `pol_resume_version_select` | SELECT |
+| `resume_version` | `pol_resume_version_update` | UPDATE |
 | `user_account` | `pol_user_account_insert` | INSERT |
 | `user_account` | `pol_user_account_select` | SELECT |
 | `user_account` | `pol_user_account_update` | UPDATE |
+| `user_device` | `pol_user_device_delete` | DELETE |
+| `user_device` | `pol_user_device_insert` | INSERT |
+| `user_device` | `pol_user_device_select` | SELECT |
+| `user_device` | `pol_user_device_update` | UPDATE |

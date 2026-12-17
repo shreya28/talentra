@@ -6,7 +6,7 @@
 Every table also has `created_at`, `created_by`, `updated_at`, `updated_by` (rule group 1); they are not repeated below. **Null** says what an empty value means; a column without it is NOT NULL.
 
 
-## M01 Master data and lookups
+## M01 Master data
 
 ### `city`
 
@@ -145,7 +145,7 @@ The text of one UI key in one language. Missing languages fall back to the defau
 | `language_id` | bigint | FK → `language` | — |  |  | internal |
 | `text_value` | character varying(500) |  | — | Translated text, at most 500 characters (NFR-23). | தேர்வுப்பட்டியலில் | internal |
 
-## M02 Candidate profile
+## M02 Profile
 
 ### `assessment`
 
@@ -378,7 +378,7 @@ One version of a candidate's resume; the file lives in object storage. At most o
 | `file_sha256` | character(64) |  | — | Hash of the file, to detect duplicates and tampering. | 9b74c989... | internal |
 | `is_primary` | boolean |  | — | Whether this is the resume sent by default; at most one per candidate. | true | internal |
 
-## M03 Organisations
+## M03 Jobs and applications
 
 ### `application_answer`
 
@@ -550,7 +550,7 @@ One screening question.
 | `is_mandatory` | boolean |  | — | Whether an answer is required to submit the application. | true | internal |
 | `sort_order` | integer |  | — | Position of the question in the questionnaire. | 1 | internal |
 
-## M04 Jobs and applications
+## M04 Administration (identity, consent, audit)
 
 ### `audit_event`
 
@@ -690,7 +690,7 @@ Platform roles a user holds; history kept through revoked_at. One active grant p
 | `granted_at` | timestamp with time zone |  | — | When the platform role was granted. | 2026-01-15 12:00:00+05:30 | internal |
 | `revoked_at` | timestamp with time zone |  | active. | When the role was taken away. | 2026-10-01 00:00:00+00 | internal |
 
-## M05 Sourcing and consultants
+## M05 Organisation and account
 
 ### `customer_account`
 
@@ -917,7 +917,7 @@ A gig worker's profile, separate from the candidate profile but on the same logi
 | `is_available` | boolean |  | — | Whether the worker is taking gigs at all; detailed windows are in gig_availability. | true | internal |
 | `deleted_at` | timestamp with time zone |  | live. | Soft-delete time. | 2026-12-01 00:00:00+00 | internal |
 
-## M07 Licences and sessions
+## M07 Licences, seats, devices and sessions
 
 ### `licence`
 
@@ -975,7 +975,7 @@ A signed-in session on one device (rule group 9). A session counts towards the d
 | `ended_at` | timestamp with time zone |  | not ended (may still have expired). | When the session ended. | 2026-12-15 18:00:00+00 | internal |
 | `session_end_reason_id` | bigint | FK → `session_end_reason` | exactly when ended_at is NULL. | Why it ended. | revoked_by_admin | internal |
 
-## M08 Billing and wallet
+## M08 Sourcing and consultant requests
 
 ### `consultant_request`
 
@@ -1019,7 +1019,7 @@ One candidate in an outreach batch; each sent message consumes an outreach credi
 | `wallet_ledger_entry_id` | bigint | FK → `wallet_ledger_entry` | skipped or not yet sent, so not charged. | Credit consumed for this message. | 77120 | internal |
 | `provider_message_ref` | character varying(120) |  | not handed to a provider. | Messaging provider's id. | SM-88a1 | internal |
 
-## M09 Identity, consent and audit
+## M09 Subscriptions, wallet, payments and downloads
 
 ### `invoice`
 
@@ -1189,7 +1189,7 @@ Append-only credit ledger (rule group 10). Recharges are positive, consumption n
 | `reverses_entry_id` | bigint | FK → `wallet_ledger_entry` | not a reversal. | Entry this one corrects; each entry can be reversed once. | 77120 | internal |
 | `note` | character varying(300) |  | standard entry. | Reason for an adjustment. | Goodwill credit for outage on 3 Dec | internal |
 
-## M10 Notifications and engagement
+## M10 Notifications, preferences and community
 
 ### `community_post`
 
@@ -1413,7 +1413,7 @@ Optional Tier 3 module: feature switches with a percentage rollout (D-013).
 
 ### `external_reference`
 
-Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in the integration design note.
+Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in docs/ddd/deliverables/integration-boundaries.md.
 
 | Column | Type | Key | Null | Definition | Example | Class |
 |---|---|---|---|---|---|---|

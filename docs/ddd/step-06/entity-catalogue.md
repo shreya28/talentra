@@ -6,7 +6,7 @@
 173 tables: 52 lookups, 18 transition tables, 103 business tables.
 
 
-## M01 Master data and lookups
+## M01 Master data
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -22,7 +22,7 @@
 | `ui_text_key` | A translatable UI string, stored once by key (rule group 7). Lookups point here for their display name. | — |  |
 | `ui_text_translation` | The text of one UI key in one language. Missing languages fall back to the default language (function ui_text). | — |  |
 
-## M02 Candidate profile
+## M02 Profile
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -44,7 +44,7 @@
 | `resume_template` | Resume layouts offered by the resume builder (Tier 2). | hard | tier 2 |
 | `resume_version` | One version of a candidate's resume; the file lives in object storage. At most one primary version (Tier 2). | hard | tier 2 |
 
-## M03 Organisations
+## M03 Jobs and applications
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -61,7 +61,7 @@
 | `questionnaire_option` | Choices for a single-choice question (multi-valued attribute split into its own table). | hard |  |
 | `questionnaire_question` | One screening question. | hard |  |
 
-## M04 Jobs and applications
+## M04 Administration (identity, consent, audit)
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -76,7 +76,7 @@
 | `user_block` | A user blocking a person or a whole organisation (REQ-033, WF-12). Enforced by row-level security on candidate data. Unblocking closes valid_during; history is kept. | never |  |
 | `user_role` | Platform roles a user holds; history kept through revoked_at. One active grant per role. | hard |  |
 
-## M05 Sourcing and consultants
+## M05 Organisation and account
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -102,7 +102,7 @@
 | `gig_worker_list_entry` | A requester's favourite or blacklisted worker (REQ-005). One active entry per requester and worker, so a worker cannot be both at once (A-06). History kept through removed_at. | never |  |
 | `gig_worker_profile` | A gig worker's profile, separate from the candidate profile but on the same login (REQ-004, D-010). Soft-deleted. | soft |  |
 
-## M07 Licences and sessions
+## M07 Licences, seats, devices and sessions
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -111,7 +111,7 @@
 | `user_device` | A device a user has signed in from (REQ-048). A revoked device cannot start sessions until re-registered. | hard |  |
 | `user_session` | A signed-in session on one device (rule group 9). A session counts towards the device limit while ended_at is NULL and expires_at is in the future; expired or revoked sessions do not count. Starting a session over the limit is refused and audited (trigger BR-021). | hard | retain 1y |
 
-## M08 Billing and wallet
+## M08 Sourcing and consultant requests
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -119,7 +119,7 @@
 | `outreach_batch` | One bulk outreach send by a recruiter (REQ-021, WF-06). The message body is purged after 90 days; only the fact of sending is kept (REQ-092). | never |  |
 | `outreach_recipient` | One candidate in an outreach batch; each sent message consumes an outreach credit (wallet_ledger_entry_id). | never |  |
 
-## M09 Identity, consent and audit
+## M09 Subscriptions, wallet, payments and downloads
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -136,7 +136,7 @@
 | `wallet` | An account's credit wallet. balance_credits is derived: it always equals the sum of the wallet's ledger entries, maintained only by the ledger trigger under a row lock (BR-022, NFR-08). | never |  |
 | `wallet_ledger_entry` | Append-only credit ledger (rule group 10). Recharges are positive, consumption negative; a correction is a new entry referencing the one it reverses, never an update. Inserting an entry locks the wallet, computes balance_after and refuses a negative balance (BR-022). | never | append-only, retain 8y |
 
-## M10 Notifications and engagement
+## M10 Notifications, preferences and community
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
@@ -166,7 +166,7 @@
 
 | Table | Purpose | Delete | Notes |
 |---|---|---|---|
-| `external_reference` | Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in the integration design note. | hard |  |
+| `external_reference` | Maps a platform record to its id in an external or legacy system, one to one per boundary (REQ-093). Sync direction and conflict rules per field are in docs/ddd/deliverables/integration-boundaries.md. | hard |  |
 | `integration_event` | Every message exchanged with an external system (REQ-091): the idempotency key makes replays harmless; only a payload hash is kept. | hard | retain 1y |
 
 ## Lookups (rule group 3)

@@ -37,7 +37,7 @@ SIMPLE = {
     "notification_type": ("Business event a notification is about.", [
         "application_status_changed", "job_alert_match", "interview_scheduled", "offer_extended",
         "consultant_request_decided", "gig_application_decided", "payment_succeeded", "low_wallet_balance",
-        "ticket_updated", "outreach_message"]),
+        "ticket_updated", "outreach_message", "erasure_notice"]),
     "ticket_priority": ("Priority of a support ticket.", ["low", "normal", "high", "urgent"]),
     "proficiency_level": ("Self-declared proficiency in a skill or language.", ["beginner", "intermediate", "advanced", "expert"]),
     "ledger_entry_type": ("Kind of wallet ledger entry.", [

@@ -82,6 +82,7 @@ SELECT seed_lookup('notification_type', 'payment_succeeded', 'Payment succeeded'
 SELECT seed_lookup('notification_type', 'low_wallet_balance', 'Low wallet balance', 80, NULL);
 SELECT seed_lookup('notification_type', 'ticket_updated', 'Ticket updated', 90, NULL);
 SELECT seed_lookup('notification_type', 'outreach_message', 'Outreach message', 100, NULL);
+SELECT seed_lookup('notification_type', 'erasure_notice', 'Erasure notice', 110, NULL);
 SELECT seed_lookup('ticket_priority', 'low', 'Low', 10, NULL);
 SELECT seed_lookup('ticket_priority', 'normal', 'Normal', 20, NULL);
 SELECT seed_lookup('ticket_priority', 'high', 'High', 30, NULL);

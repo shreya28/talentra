@@ -184,6 +184,7 @@ CREATE TABLE user_session (
   CONSTRAINT ck_user_session_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$')
 );
 CREATE INDEX idx_user_session_active ON user_session (user_account_id, user_device_id, expires_at) WHERE ended_at IS NULL;
+CREATE INDEX idx_user_session_user_device_id ON user_session (user_device_id);   -- revoking a device finds its sessions (D-028)
 COMMENT ON TABLE user_session IS 'A signed-in session on one device (rule group 9). A session counts towards the device limit while ended_at is NULL and expires_at is in the future; expired or revoked sessions do not count. Starting a session over the limit is refused and audited (trigger BR-021). {module:M07, delete:hard, retain:1y}';
 COMMENT ON COLUMN user_session.licence_id IS 'Licence whose device limit applies. NULL: user has no seat, so the platform default limit applies (platform_setting default_max_devices_per_user). e.g. 31';
 COMMENT ON COLUMN user_session.token_hash IS 'SHA-256 hex of the session token; the token itself is never stored. e.g. 6b86b273... {class:sensitive, mask:full, retain:1y}';
