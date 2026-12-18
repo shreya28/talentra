@@ -7,6 +7,8 @@ const schema = z.object({
   APP_URL: z.string().url().default("http://localhost:3000"),
   UPLOAD_DIR: z.string().default("./storage/uploads"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Optional read-only login for the hackathon database explorer; blank hides it.
+  HACKATHON_DATABASE_URL: z.union([z.literal(""), z.string().url()]).optional().transform((v) => v || undefined),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talentra hackathon database</title>
+<meta name="claude:search" content="Design workbook for a recruitment platform's PostgreSQL database, built for a database design hackathon. It opens with the measured results at full laptop scale and a bar chart of query speed against targets, then lets a reader switch between the gate tracker, deliverables such as the compliance table, security note and extrapolation, the decision log and the raw evidence. Plain white bulletin style with serif headings and teal accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b6168,#9aa7a9);--teal:light-dark(#0b5d63,#5fc3c9);--rule:light-dark(#d9dcdf,#26343a);--soft:light-dark(#eef4f4,#132024);--warn:light-dark(#fff4d6,#2e2610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;line-height:1.1;font-weight:700}
+h1{font-size:clamp(32px,5vw,50px);margin:0 0 14px}
+.draft{background:var(--warn);font-size:14px;padding:10px 14px;border-radius:6px;margin:0 0 22px;max-width:70ch}
+.lede{font-size:18px;max-width:62ch;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:28px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.chart h2{font-size:22px;margin:0 0 4px}.chart p{color:var(--mute);font-size:14px;margin:0 0 18px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;margin:0 0 14px}
+.row b{font-weight:500;font-size:15px}
+.track{height:26px;background:var(--soft);border-radius:4px;position:relative}
+.fill{height:100%;background:var(--teal);border-radius:4px}
+.row span{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);text-align:right}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 6.5em}.row .track{grid-column:1/-1;order:3}}
+.figs{border-top:3px solid var(--ink)}
+.fig{border-bottom:1px solid var(--rule);padding:12px 0}
+.fig strong{display:block;font-family:"Libre Caslon Text",Georgia,serif;font-size:30px;line-height:1.1}
+.fig small{color:var(--mute);font-size:14px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--rule)}
+nav .scroll{display:flex;gap:6px;padding:8px max(5vw,16px);max-width:calc(1240px + 10vw);margin:0 auto}
+nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
+nav a:hover{background:var(--soft)}nav a[aria-current]{background:var(--teal);color:var(--bg)}
+nav i{flex:none;align-self:center;font-style:normal;font-size:13px;color:var(--mute);padding:0 4px 0 10px}
+a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(max-width:900px){nav{position:static}}
+.scroll,pre{overflow-x:auto}
+#doc{max-width:960px}
+#doc h1{font-size:clamp(28px,4vw,40px)}#doc h2{font-size:26px;margin-top:2em}#doc h3{font-size:20px;margin-top:1.6em}
+#doc p,#doc li{max-width:75ch}
+#doc a{color:var(--teal)}
+#doc code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;background:var(--soft);padding:1px 4px;border-radius:3px}
+#doc pre{background:var(--soft);padding:14px;border-radius:6px;font-size:13px;line-height:1.45}
+#doc pre code{background:none;padding:0;overflow-wrap:normal;white-space:pre}
+#doc blockquote{margin:0 0 1em;padding:10px 14px;background:var(--warn);border-radius:6px}
+#doc blockquote p{margin:0}
+.tbl{overflow-x:auto;margin:0 0 1.2em}
+#doc table{border-collapse:collapse;font-size:14px;width:max-content;max-width:none}
+#doc th,#doc td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top;max-width:42ch}
+#doc th{border-bottom:2px solid var(--ink);font-weight:600}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="draft">Draft: every document here is Claude-drafted and awaiting the author's review. No step scorecard has been run and no gate is claimed as passed.</p>
+<h1>Talentra hackathon database</h1>
+<p class="lede">The PostgreSQL design for a recruitment platform, built at full laptop scale (1,000,005 profiles, 100,003 requirements, 5,000,003 applications) and measured. Every query with a target meets it; the restore finishes well inside the recovery limit.</p>
+<div class="top">
+<section class="chart" aria-label="Query speed against target">
+<h2>Slowest 5 % of runs, as a share of each target</h2>
+<p>p95 latency over 30 runs on one laptop, 17 December 2026. A full bar would mean the query just meets its target.</p>
+<div id="bars"></div>
+</section>
+<aside class="figs" aria-label="Key figures">
+<div class="fig"><strong>89 of 89</strong><small>rule and access tests pass</small></div>
+<div class="fig"><strong>23.3 min</strong><small>backup restored and usable; limit 60 min</small></div>
+<div class="fig"><strong>13.8 GB</strong><small>database now; about 205 GB at 10× profiles and 20× applications</small></div>
+<div class="fig"><strong>173 tables</strong><small>across 11 modules; 26 under row-level security</small></div>
+</aside>
+</div>
+</div></header>
+<nav aria-label="Documents"><div class="scroll" id="nav"></div></nav>
+<main class="band"><div class="wrap"><article id="doc"><p>Loading documents…</p></article></div></main>
+<footer class="band"><div class="wrap">The hackathon docket itself is confidential to participants and is not on this page. Generated from the repository's docs/ddd folder.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+{
+const DOCS = /*DOCS*/[];
+const Q = [["Q01 Job search", 18.5, 300], ["Q02 Recruiter search", 54.9, 500], ["Q03 Pipeline count", 22.6, 100], ["Q05 Status change", 12.8, 50]];
+document.getElementById('bars').innerHTML = Q.map(([n, v, t]) =>
+  `<div class="row"><b>${n}</b><div class="track"><div class="fill" style="width:${Math.max(1, v / t * 100).toFixed(1)}%"></div></div><span>${v} / ${t} ms</span></div>`).join('');
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let g = '';
+document.getElementById('nav').innerHTML = DOCS.map(d => {
+  const head = d.g !== g ? `<i>${esc(d.g)}</i>` : ''; g = d.g;
+  return `${head}<a href="#${d.k}" data-k="${d.k}">${esc(d.t)}</a>`;
+}).join('');
+const doc = document.getElementById('doc');
+function show() {
+  const k = location.hash.slice(1);
+  const d = DOCS.find(x => x.k === k) || DOCS[0];
+  if (window.marked) {
+    doc.innerHTML = marked.parse(d.md);
+    doc.querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'tbl'; t.before(w); w.append(t); });
+  } else {
+    doc.innerHTML = `<pre>${esc(d.md)}</pre>`;
+  }
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.k === d.k));
+  if (k && DOCS.some(x => x.k === k)) document.querySelector('nav').scrollIntoView({block: 'start'});
+}
+addEventListener('hashchange', show);
+show();
+addEventListener('claude:export', e => e.detail.setRows('#doc', DOCS.map(d => ({Section: d.g, Document: d.t, Content: d.md}))));
+}
+</script>
+</body>
+</html>
