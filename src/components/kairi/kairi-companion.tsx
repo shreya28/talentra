@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Brain, Eraser, Map as MapIcon, Minus, SendHorizontal, Sparkles, X } from "lucide-react";
 import { ApiClientError, api } from "@/lib/api/client";
 import { guideFor, KAIRI_MIDNIGHT, KAIRI_TAGLINE } from "@/lib/kairi/guide";
+import { firstReaction, REACTION_EMOJI, readUserMood, replyMood, settles } from "@/lib/kairi/mood";
 import { useTheme } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { Kairi, type KairiExpression } from "./kairi-character";
@@ -16,6 +17,22 @@ type Mode = "companion" | "expert";
 const CHAT_KEY = "kairi:chat:v1";
 const MODE_KEY = "kairi:mode:v1";
 const GREETED_KEY = "kairi:greeted:v1";
+/** Kairi dozes off when nobody has touched the page for this long, and wakes up the moment you do. */
+const NAP_AFTER_MS = 90_000;
+/** The opening greeting, word for word. */
+const GREETING = [
+  "Heyyy! I'm Kairi! 🌷",
+  "Your little career companion, professional cheerleader and occasional reminder that you've got this.",
+  "What shall we work on today?",
+];
+/** First-time prompts. "Explore my technical stack" switches to Expert mode, which knows how Talentra is built. */
+const OPENERS: { text: string; expert?: boolean }[] = [
+  { text: "Help me with my career." },
+  { text: "Review my resume." },
+  { text: "Explain this feature." },
+  { text: "Help me prepare for interviews." },
+  { text: "Explore my technical stack.", expert: true },
+];
 const EXPERT_STARTERS = [
   "Explain the architecture of this platform",
   "How does the backend communicate with the frontend?",
@@ -52,6 +69,12 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
   const [sending, setSending] = useState(false);
   const [expression, setExpression] = useState<KairiExpression>("happy");
   const [bubble, setBubble] = useState<string | null>(null);
+  // A greeting arrived that you haven't opened yet: a gentle dot on the floating Kairi.
+  const [unseen, setUnseen] = useState(false);
+  // Kairi's little hop between your click and the chat opening.
+  const [opening, setOpening] = useState(false);
+  const [napping, setNapping] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -75,6 +98,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
       // Midnight Serenity greets the dashboard more softly; page greetings stay page-specific.
       const night = document.documentElement.dataset.theme === "midnight";
       setBubble(pathname === "/app" ? `Hey ${firstName}! ${night ? KAIRI_MIDNIGHT.hello : guide.greeting}` : guide.greeting);
+      setUnseen(true);
     }, 600);
     const hide = setTimeout(() => setBubble(null), 7000);
     return () => {
@@ -82,6 +106,28 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
       clearTimeout(hide);
     };
   }, [pathname, open, hidden, guide, firstName]);
+
+  // Idle life: after a long quiet spell the floating Kairi naps (sleepy face, slow breathing, little Zs).
+  useEffect(() => {
+    let timer = setTimeout(() => setNapping(true), NAP_AFTER_MS);
+    let last = 0;
+    function wake() {
+      const now = Date.now();
+      if (now - last < 1000) return; // cheap: at most once a second
+      last = now;
+      setNapping(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setNapping(true), NAP_AFTER_MS);
+    }
+    const events = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, wake, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, wake);
+    };
+  }, []);
+
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -95,11 +141,29 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
 
   const openPanel = useCallback(() => {
     setBubble(null);
+    setUnseen(false);
     setOpen(true);
   }, []);
 
+  // A click on the floating Kairi: a quick happy hop, then the chat grows out of the bubble.
+  const openWithHello = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return openPanel();
+    setOpening(true);
+    setTimeout(() => {
+      setOpening(false);
+      openPanel();
+    }, 260);
+  }, [openPanel]);
+
+  /** Show a mood now; big moments (a party, a giggle) relax back to a smile after a while. */
+  const showMood = useCallback((e: KairiExpression) => {
+    clearTimeout(settleTimer.current);
+    setExpression(e);
+    if (settles(e)) settleTimer.current = setTimeout(() => setExpression("happy"), 9000);
+  }, []);
+
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, asMode: Mode = mode) => {
       const content = text.trim();
       if (!content || sending) return;
       const userMsg: Message = { id: uid(), role: "user", content, at: Date.now() };
@@ -107,7 +171,12 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
       setMessages((m) => [...m, userMsg]);
       setDraft("");
       setSending(true);
-      setExpression("thinking");
+      // Kairi reacts to what you said first (a comforting look, a gasp at good news), then thinks.
+      const userMood = readUserMood(content);
+      const first = firstReaction(userMood);
+      clearTimeout(settleTimer.current);
+      setExpression(first ?? "thinking");
+      if (first) settleTimer.current = setTimeout(() => setExpression("thinking"), 900);
       try {
         const out = await api<{ reply: string; expression: KairiExpression }>("/api/v1/kairi/chat", {
           method: "POST",
@@ -115,12 +184,13 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             messages: history.slice(-12).map(({ role, content }) => ({ role, content })),
             path: pathname,
             pageTitle: document.title.slice(0, 120),
-            mode,
+            mode: asMode,
           },
         });
-        setMessages((m) => [...m, { id: uid(), role: "assistant", content: out.reply, at: Date.now(), expression: out.expression }]);
-        setExpression(out.expression);
-        if (out.expression === "celebrating") celebrate();
+        const mood = replyMood(userMood, out.expression);
+        setMessages((m) => [...m, { id: uid(), role: "assistant", content: out.reply, at: Date.now(), expression: mood.expression }]);
+        showMood(mood.expression);
+        if (mood.celebrate) celebrate();
       } catch (e) {
         const reason = e instanceof ApiClientError ? (e.details as { reason?: string } | undefined)?.reason : undefined;
         const text =
@@ -132,13 +202,18 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                 ? "Your session has ended. Sign in again and I'm all yours."
                 : "Oops, something went wrong on my side and I couldn't answer. Mind trying again in a moment?";
         setMessages((m) => [...m, { id: uid(), role: "assistant", content: text, at: Date.now(), expression: "empathetic", notice: true }]);
-        setExpression("empathetic");
+        showMood("empathetic");
       } finally {
         setSending(false);
       }
     },
-    [messages, mode, pathname, sending, celebrate],
+    [messages, mode, pathname, sending, celebrate, showMood],
   );
+
+  function opener(o: (typeof OPENERS)[number]) {
+    if (o.expert && mode !== "expert") setMode("expert");
+    void send(o.text, o.expert ? "expert" : mode);
+  }
 
   // "Ask Kairi" buttons elsewhere in the app call this from their click handlers.
   useEffect(() => {
@@ -150,36 +225,72 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
 
   function clear() {
     setMessages([]);
-    setExpression("happy");
+    showMood("happy");
   }
 
   // During the tour the floating button stays (the tour points at it); the panel and greeting step aside.
   const showPanel = open && !hidden;
   const suggestions = mode === "expert" ? EXPERT_STARTERS : guide.suggestions;
+  const empty = messages.length === 0;
+  const floatingMood: KairiExpression = showPanel ? expression : opening ? "excited" : napping && !bubble ? "sleepy" : guide.expression;
 
   return (
     <>
-      {/* Floating Kairi */}
+      {/* Floating Kairi: a soft pastel orb that floats, glows and says hello on hover */}
       <div className="fixed bottom-4 right-4 z-40 flex items-end gap-2 sm:bottom-6 sm:right-6">
         {bubble && !open && !hidden && (
           <button
-            onClick={openPanel}
-            className="kairi-bubble relative mb-10 hidden max-w-60 rounded-xl rounded-br-sm border border-glass bg-surface/95 px-3.5 py-2.5 text-left text-[13px] font-medium text-fg shadow-lg ring-1 ring-brand-100 sm:block"
+            onClick={openWithHello}
+            className="kairi-bubble relative mb-10 hidden max-w-60 rounded-2xl rounded-br-sm border border-glass bg-surface/95 px-3.5 py-2.5 text-left text-[13px] font-medium text-fg shadow-lg ring-1 ring-brand-100 sm:block"
           >
             {bubble}
             <span className="absolute -right-1.5 bottom-2 size-3 rotate-45 border-r border-t border-glass bg-surface" aria-hidden />
           </button>
         )}
-        <button
-          data-tour="kairi"
-          onClick={() => (showPanel ? setOpen(false) : openPanel())}
-          aria-label={showPanel ? "Minimise Kairi" : "Chat with Kairi"}
-          aria-expanded={showPanel}
-          className="group relative grid size-[68px] place-items-center rounded-full bg-gradient-to-br from-surface to-brand-50 shadow-glow ring-1 ring-brand-100 transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
-        >
-          <Kairi expression={showPanel ? expression : guide.expression} size={58} followPointer={!showPanel} waving={!!bubble && !hidden} />
-          <span className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-glass bg-mint" aria-hidden />
-        </button>
+        <div className="group relative">
+          {/* hover hello (hidden while the greeting bubble or the chat is showing) */}
+          {!bubble && !showPanel && !opening && (
+            <span
+              role="tooltip"
+              id="kairi-hover-hello"
+              className="pointer-events-none absolute bottom-full right-0 mb-2 hidden translate-y-1 whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-fg opacity-0 shadow-md ring-1 ring-brand-100 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:block"
+            >
+              Hey! Need me? 🌸
+            </span>
+          )}
+          <button
+            data-tour="kairi"
+            onClick={() => (showPanel ? setOpen(false) : openWithHello())}
+            aria-label={showPanel ? "Minimise Kairi" : unseen ? "Chat with Kairi (new message)" : "Chat with Kairi"}
+            aria-describedby={!bubble && !showPanel ? "kairi-hover-hello" : undefined}
+            aria-expanded={showPanel}
+            className={cn(
+              "relative grid size-[72px] place-items-center rounded-full transition-transform duration-300 ease-out hover:-translate-y-1 focus-visible:-translate-y-1",
+              opening && "kairi-enter",
+            )}
+          >
+            {/* the orb: a glow that breathes, then a glassy pastel disc */}
+            <span className="kairi-orb-halo absolute -inset-2 rounded-full bg-[radial-gradient(circle,var(--color-brand-200),transparent_70%)] opacity-60 midnight:bg-[radial-gradient(circle,rgb(185_167_245/0.35),transparent_70%)]" aria-hidden />
+            <span
+              className="absolute inset-0 rounded-full bg-gradient-to-br from-surface via-brand-50 to-blush/40 shadow-[0_10px_24px_-8px_rgb(110_85_203/0.45)] ring-1 ring-brand-100 transition-shadow duration-300 group-hover:shadow-[0_16px_32px_-10px_rgb(110_85_203/0.55)] classic:to-brand-100 midnight:from-[#2c2a45] midnight:via-[#25233a] midnight:to-[#1d1b2e] midnight:ring-glass"
+              aria-hidden
+            />
+            <span className="absolute inset-x-4 top-1.5 h-3 rounded-full bg-white/60 blur-[2px] midnight:bg-white/10" aria-hidden />
+            <Kairi
+              expression={floatingMood}
+              size={60}
+              followPointer={!showPanel && !napping}
+              waving={!!bubble && !hidden}
+              className="relative"
+            />
+            {unseen && !showPanel && (
+              <span className="absolute right-0.5 top-0.5 grid size-3.5 place-items-center" aria-hidden>
+                <span className="kairi-ping absolute inset-0 rounded-full bg-blush" />
+                <span className="relative size-3 rounded-full border-2 border-surface bg-blush" />
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Chat panel */}
@@ -188,10 +299,10 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
           role="dialog"
           aria-label="Kairi, your career companion"
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          className="fixed inset-x-2 bottom-2 top-16 z-50 flex flex-col overflow-hidden rounded-xl border border-glass bg-warm-white/95 shadow-lg ring-1 ring-brand-100 backdrop-blur-xl animate-pop sm:inset-auto sm:bottom-28 sm:right-6 sm:h-[min(620px,calc(100dvh-9rem))] sm:w-[400px]"
+          className="kairi-panel-in fixed inset-x-2 bottom-2 top-16 z-50 flex flex-col overflow-hidden rounded-2xl border border-glass bg-warm-white/95 shadow-lg ring-1 ring-brand-100 backdrop-blur-xl sm:inset-auto sm:bottom-28 sm:right-6 sm:h-[min(640px,calc(100dvh-9rem))] sm:w-[410px]"
         >
           <header className="pastel-wash relative flex items-center gap-3 px-4 py-3">
-            <Kairi expression={sending ? "thinking" : expression} size={52} />
+            <Kairi expression={sending ? "thinking" : expression} size={52} waving={empty && !sending} />
             <div className="min-w-0 flex-1">
               <p className="font-display text-[17px] font-extrabold leading-tight text-fg">Kairi</p>
               <p className="truncate text-xs text-ink-600">{sending ? "Thinking…" : KAIRI_TAGLINE}</p>
@@ -228,23 +339,45 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
           </div>
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-            {messages.length === 0 && (
-              <div className="rounded-lg bg-surface/80 p-3.5 text-[13px] leading-relaxed text-ink-700 shadow-xs ring-1 ring-brand-100">
-                <p className="font-semibold text-fg">Hey {firstName}! I&apos;m Kairi. {night ? "🌙" : "🌸"}</p>
-                <p className="mt-1">
-                  {mode === "expert"
-                    ? "Expert mode: ask me how Talentra is built, from the database to the AI, and I'll explain it simply first, then technically."
-                    : `${night ? `${KAIRI_MIDNIGHT.clarity} ` : ""}Ask me about careers, resumes, interviews or anything on ${guide.name === "this page" ? "this page" : `the ${guide.name} page`}. I'm here to make the journey a little easier (and more fun).`}
-                </p>
+            {empty && (
+              <div className="kairi-msg-in">
+                <div className="flex items-end gap-2">
+                  <Kairi expression={mode === "expert" ? "explaining" : "happy"} size={84} floating={false} className="-mb-1 -ml-1" />
+                  <div className="relative min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-surface/90 p-3.5 text-[13px] leading-relaxed text-ink-700 shadow-xs ring-1 ring-brand-100">
+                    <p className="font-display text-[15px] font-extrabold text-fg">{GREETING[0]}</p>
+                    <p className="mt-1">{GREETING[1]}</p>
+                    <p className="mt-1 font-semibold text-fg">{GREETING[2]}</p>
+                    {night && <p className="mt-1.5 text-xs text-fg-muted">{KAIRI_MIDNIGHT.clarity} 🌙</p>}
+                  </div>
+                </div>
+                {mode === "expert" ? (
+                  <p className="mt-3 rounded-xl bg-brand-50/70 px-3 py-2 text-xs leading-relaxed text-ink-700 ring-1 ring-brand-100">
+                    <span className="font-semibold text-fg">Expert mode, {firstName}.</span> Ask me how Talentra is built, from the database to the AI, and
+                    I&apos;ll explain it simply first, then technically.
+                  </p>
+                ) : (
+                  <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Things to ask Kairi">
+                    {OPENERS.map((o, i) => (
+                      <li key={o.text} className="kairi-msg-in" style={{ animationDelay: `${120 + i * 60}ms` }}>
+                        <button
+                          onClick={() => opener(o)}
+                          className="rounded-full border border-brand-100 bg-surface px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-xs transition hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-sm"
+                        >
+                          {o.text}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
             {messages.map((m) => (
               <MessageRow key={m.id} m={m} />
             ))}
             {sending && (
-              <div className="flex items-center gap-2">
-                <Kairi expression="thinking" size={28} floating={false} />
-                <span className="kairi-typing flex gap-1 rounded-xl rounded-bl-sm bg-surface px-3 py-2.5 shadow-xs ring-1 ring-brand-100" aria-label="Kairi is typing">
+              <div className="kairi-msg-in flex items-end gap-2">
+                <Kairi expression="thinking" size={32} floating={false} />
+                <span className="kairi-typing flex gap-1 rounded-2xl rounded-bl-sm bg-surface px-3.5 py-3 shadow-xs ring-1 ring-brand-100" role="status" aria-label="Kairi is typing">
                   <span className="size-1.5 rounded-full bg-brand-400" />
                   <span className="size-1.5 rounded-full bg-blush" />
                   <span className="size-1.5 rounded-full bg-sprout" />
@@ -253,7 +386,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             )}
           </div>
 
-          {suggestions.length > 0 && !sending && (
+          {suggestions.length > 0 && !sending && (!empty || mode === "expert") && (
             <div className="flex gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
               {suggestions.map((s) => (
                 <button
@@ -274,7 +407,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             }}
             className="border-t border-brand-100/70 bg-surface/80 p-3"
           >
-            <div className="flex items-end gap-2 rounded-lg bg-surface p-1.5 shadow-xs ring-1 ring-ink-200 focus-within:ring-2 focus-within:ring-brand-300">
+            <div className="flex items-end gap-2 rounded-2xl bg-surface p-1.5 pl-2 shadow-xs ring-1 ring-ink-200 transition-shadow focus-within:shadow-sm focus-within:ring-2 focus-within:ring-brand-300">
               <label htmlFor="kairi-input" className="sr-only">Message Kairi</label>
               <textarea
                 id="kairi-input"
@@ -296,7 +429,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                 type="submit"
                 disabled={!draft.trim() || sending}
                 aria-label="Send"
-                className="grid size-9 shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand-500 to-rose text-on-accent shadow-sm transition-opacity disabled:opacity-40"
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-rose text-on-accent shadow-sm transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-40"
               >
                 <SendHorizontal className="size-4" />
               </button>
@@ -328,25 +461,31 @@ function IconButton({ label, className, children, ...props }: React.ComponentPro
 function MessageRow({ m }: { m: Message }) {
   if (m.role === "user") {
     return (
-      <div className="flex flex-col items-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-br-sm bg-gradient-to-br from-brand-500 to-brand-600 px-3.5 py-2 text-[13px] leading-relaxed text-on-accent shadow-sm">
+      <div className="kairi-msg-in flex flex-col items-end">
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-gradient-to-br from-brand-500 to-brand-600 px-3.5 py-2 text-[13px] leading-relaxed text-on-accent shadow-sm">
           {m.content}
         </div>
         <time className="mt-0.5 text-[10px] text-fg-subtle">{time(m.at)}</time>
       </div>
     );
   }
+  const reaction = m.notice ? undefined : REACTION_EMOJI[m.expression ?? "happy"];
   return (
-    <div className="flex items-end gap-2">
-      <Kairi expression={m.expression ?? "happy"} size={28} floating={false} />
+    <div className="kairi-msg-in flex items-end gap-2">
+      <Kairi expression={m.expression ?? "happy"} size={32} floating={false} />
       <div className="min-w-0 max-w-[85%]">
         <div
           className={cn(
-            "rounded-xl rounded-bl-sm px-3.5 py-2 text-[13px] leading-relaxed shadow-xs ring-1",
+            "relative rounded-2xl rounded-bl-sm px-3.5 py-2 text-[13px] leading-relaxed shadow-xs ring-1",
             m.notice ? "bg-peach/40 text-ink-700 ring-peach" : "bg-surface text-ink-700 ring-brand-100",
           )}
         >
           <RichText text={m.content} />
+          {reaction && (
+            <span className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-surface text-[13px] shadow-sm ring-1 ring-brand-100" aria-hidden>
+              {reaction}
+            </span>
+          )}
         </div>
         <time className="mt-0.5 block text-[10px] text-fg-subtle">{time(m.at)}</time>
       </div>

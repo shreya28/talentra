@@ -407,10 +407,29 @@ html[data-theme="midnight"] {
 
 /* Kairi's body language. Everything here is switched off by the reduced-motion rule below. */
 @layer components {
-  .kairi-float { animation: kairi-float 4.2s ease-in-out infinite; }
-  .kairi-bounce { animation: kairi-bounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 3; }
-  .kairi .kairi-blink { animation: kairi-blink 5.2s infinite; }
+  /* Idle life: a slow float (with a matching contact shadow), breathing, and an occasional head tilt */
+  .kairi .kairi-hover { animation: kairi-float 4.2s ease-in-out infinite; }
+  .kairi .kairi-shadow { animation: kairi-shadow 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .kairi .kairi-breathe { animation: kairi-breathe 3.6s ease-in-out infinite; }
+  .kairi[data-expression="sleepy"] .kairi-breathe { animation-duration: 5.6s; }
+  .kairi .kairi-idle { animation: kairi-idle 13s ease-in-out infinite; }
+  /* Natural blinking: a single blink, then later a quick double blink */
+  .kairi .kairi-blink { animation: kairi-blink 6.4s infinite; }
   .kairi .kairi-wave { animation: kairi-wave 0.7s ease-in-out 4; }
+  .kairi .kairi-gesture { animation: kairi-gesture 1.5s ease-in-out 3; }
+
+  /* One reaction each time the expression changes */
+  .kairi-bounce { animation: kairi-bounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 3; }
+  .kairi .kairi-hop { animation: kairi-hop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+  .kairi .kairi-dance { animation: kairi-dance 0.9s ease-in-out 3; }
+  .kairi .kairi-giggle { animation: kairi-giggle 0.34s ease-in-out 6; }
+  .kairi .kairi-jolt { animation: kairi-jolt 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+  .kairi .kairi-nod { animation: kairi-nod 1.6s ease-in-out 2; }
+  .kairi .kairi-ponder { animation: kairi-ponder 3.4s ease-in-out infinite; }
+  .kairi .kairi-pop { animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+  .kairi .kairi-z { animation: kairi-z 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+  .kairi .kairi-z:nth-child(2) { animation-delay: 1s; }
+  .kairi .kairi-z:nth-child(3) { animation-delay: 2s; }
   .kairi .kairi-sprout { animation: kairi-sway 3.6s ease-in-out infinite; }
   .kairi .kairi-think circle { animation: kairi-dot 1.4s ease-in-out infinite; }
   .kairi .kairi-think circle:nth-child(2) { animation-delay: 0.2s; }
@@ -422,6 +441,19 @@ html[data-theme="midnight"] {
   /* Midnight: the night stars twinkle slowly, much calmer than the celebration sparkles */
   .kairi .kairi-night-star { animation: kairi-twinkle 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   .kairi .kairi-night-star:nth-child(3) { animation-delay: 1.4s; }
+
+  /* The floating Kairi bubble: a soft halo that breathes, and a gentle "new" dot */
+  .kairi-orb-halo { animation: kairi-orb 4.2s ease-in-out infinite; }
+  .kairi-ping { animation: kairi-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+  @keyframes kairi-orb { 0%, 100% { transform: scale(1); opacity: 0.55; } 50% { transform: scale(1.08); opacity: 0.85; } }
+  @keyframes kairi-ping { 0% { transform: scale(1); opacity: 0.7; } 80%, 100% { transform: scale(2.2); opacity: 0; } }
+  /* Kairi's little entrance hop before the chat opens, then the panel grows from the bubble */
+  .kairi-enter { animation: kairi-enter 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes kairi-enter { 0% { transform: translateY(0) scale(1); } 45% { transform: translateY(-10px) scale(1.08, 0.95); } 100% { transform: translateY(-2px) scale(1); } }
+  .kairi-panel-in { animation: kairi-panel-in 340ms cubic-bezier(0.34, 1.25, 0.64, 1) both; transform-origin: 100% 100%; }
+  @keyframes kairi-panel-in { from { opacity: 0; transform: translateY(14px) scale(0.72); } to { opacity: 1; transform: none; } }
+  .kairi-msg-in { animation: kairi-msg-in 260ms var(--ease-out-soft) both; }
+  @keyframes kairi-msg-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 
   /* Speech bubble and typing dots */
   .kairi-bubble { animation: pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
@@ -444,7 +476,27 @@ html[data-theme="midnight"] {
 
   @keyframes kairi-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @keyframes kairi-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-9px) scale(0.97, 1.04); } 60% { transform: translateY(0) scale(1.04, 0.96); } }
-  @keyframes kairi-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+  @keyframes kairi-blink {
+    0%, 40%, 44%, 86%, 89%, 92.5%, 100% { transform: scaleY(1); }
+    42% { transform: scaleY(0.08); }
+    87.5%, 91% { transform: scaleY(0.08); }
+  }
+  @keyframes kairi-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.84); opacity: 0.7; } }
+  @keyframes kairi-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.988, 1.018); } }
+  @keyframes kairi-idle { 0%, 60%, 82%, 100% { transform: rotate(0deg); } 66%, 76% { transform: rotate(-4deg); } }
+  @keyframes kairi-gesture { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-16deg); } }
+  @keyframes kairi-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-6px) scale(0.97, 1.04); } 70% { transform: translateY(0) scale(1.03, 0.97); } }
+  @keyframes kairi-dance {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-7px) rotate(-7deg); }
+    50% { transform: translateY(0) rotate(0deg) scale(1.03, 0.97); }
+    75% { transform: translateY(-7px) rotate(7deg); }
+  }
+  @keyframes kairi-giggle { 0%, 100% { transform: rotate(0deg) translateY(0); } 25% { transform: rotate(-3deg) translateY(-1.5px); } 75% { transform: rotate(3deg) translateY(-1.5px); } }
+  @keyframes kairi-jolt { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-5px) scale(1.05); } }
+  @keyframes kairi-nod { 0%, 100% { transform: rotate(0deg); } 40% { transform: rotate(-3deg) translateY(1.5px); } }
+  @keyframes kairi-ponder { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.5deg); } }
+  @keyframes kairi-z { 0% { opacity: 0; transform: translate(0, 4px) scale(0.6); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translate(-4px, -8px) scale(1); } }
   @keyframes kairi-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-38deg); } }
   @keyframes kairi-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
   @keyframes kairi-dot { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
@@ -461,8 +513,10 @@ html[data-theme="midnight"] {
     transition-duration: 1ms !important;
   }
   /* Looping decoration stops entirely rather than flickering at 1ms. */
-  .kairi, .kairi *, .kairi-float, .kairi-confetti, .animate-drift, .animate-float, .arch-flow, .arch-pulse,
+  .kairi, .kairi *, .kairi-confetti, .kairi-orb-halo, .kairi-ping, .kairi-enter, .animate-drift, .animate-float, .arch-flow, .arch-pulse,
   html[data-theme="midnight"] body::before {
     animation: none !important;
   }
+  /* Sleepy Zs stay visible (still) when nothing moves */
+  .kairi .kairi-z { opacity: 0.8; }
 }

@@ -35,6 +35,8 @@ const MOODS: { e: KairiExpression; label: string }[] = [
   { e: "empathetic", label: "Empathetic" },
   { e: "celebrating", label: "Celebrating" },
   { e: "surprised", label: "Surprised" },
+  { e: "laughing", label: "Laughing" },
+  { e: "sleepy", label: "Sleepy" },
 ];
 
 export default function Home() {
@@ -115,7 +117,7 @@ export default function Home() {
                 a thinking face while working out an answer, and a proper celebration when something goes right.
               </p>
             </Reveal>
-            <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {MOODS.map(({ e, label }, i) => (
                 <li key={e}>
                   <Reveal delay={i * 60}>
