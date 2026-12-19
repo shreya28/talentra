@@ -20,6 +20,7 @@ Accounts you should hold yourself (never share passwords in chat or commit them)
 - **GitHub** for the code.
 - **Hosting** account(s) for the live site (see section 6).
 - **LLM provider** keys (Gemini, xAI or OpenAI) if you turn the AI features on. They are optional; without keys the AI features fall back to development mode.
+- A **Google Cloud** project with an OAuth client, if you use "Continue with Google" (optional; see [DEPLOY_FREE.md](DEPLOY_FREE.md)).
 - A **domain name**, if you want one.
 
 ## 2. Technical stack

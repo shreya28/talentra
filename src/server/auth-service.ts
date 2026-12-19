@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/api/errors";
 import { getDummyHash, hashPassword, verifyPassword } from "@/lib/auth/password";
@@ -15,17 +15,23 @@ const TERMS_VERSION = "2026-12";
 
 type Client = { ip?: string | null; userAgent?: string | null };
 
-export async function registerUser(input: RegisterInput, client: Client) {
-  const existing = await db.userAccount.findUnique({ where: { email: input.email }, select: { id: true } });
-  if (existing) throw new ApiError("CONFLICT", "An account with this email already exists. Try signing in.");
+type NewAccount = {
+  email: string;
+  fullName: string;
+  passwordHash: string | null;
+  accountType: "candidate" | "employer";
+  organisationName?: string;
+  emailVerifiedAt?: Date;
+};
 
-  const passwordHash = await hashPassword(input.password);
+/** Creates a self-registered account (candidate, or employer with its organisation). Shared by password and Google sign-up. */
+export async function createAccount(input: NewAccount, client: Client, extra?: (tx: Tx, userId: string) => Promise<void>) {
   const roleCode: Role = input.accountType === "candidate" ? "candidate" : "employer";
 
-  const user = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const role = await tx.role.findUniqueOrThrow({ where: { code: roleCode } });
     const created = await tx.userAccount.create({
-      data: { email: input.email, passwordHash, fullName: input.fullName, roleId: role.id },
+      data: { email: input.email, passwordHash: input.passwordHash, fullName: input.fullName, roleId: role.id, emailVerifiedAt: input.emailVerifiedAt ?? null },
     });
 
     if (roleCode === "candidate") {
@@ -43,11 +49,24 @@ export async function registerUser(input: RegisterInput, client: Client) {
       data: { userId: created.id, purpose: "terms_of_service", policyVersion: TERMS_VERSION, granted: true, ipAddress: client.ip ?? null },
     });
     await tx.notificationPreference.create({ data: { userId: created.id } });
-    await audit({ actor: { id: created.id, role: roleCode }, action: "user.registered", entityType: "user_account", entityId: created.id, ip: client.ip }, tx);
+    if (extra) await extra(tx, created.id);
+    await audit(
+      { actor: { id: created.id, role: roleCode }, action: "user.registered", entityType: "user_account", entityId: created.id, ip: client.ip, metadata: { method: input.passwordHash ? "password" : "google" } },
+      tx,
+    );
     return { ...created, role: roleCode };
   });
+}
 
-  return user;
+export async function registerUser(input: RegisterInput, client: Client) {
+  const existing = await db.userAccount.findUnique({ where: { email: input.email }, select: { id: true } });
+  if (existing) throw new ApiError("CONFLICT", "An account with this email already exists. Try signing in.");
+
+  const passwordHash = await hashPassword(input.password);
+  return createAccount(
+    { email: input.email, fullName: input.fullName, passwordHash, accountType: input.accountType, organisationName: input.organisationName },
+    client,
+  );
 }
 
 export async function signIn(input: SignInInput, deviceToken: string | undefined, client: Client) {
@@ -75,7 +94,8 @@ export async function signIn(input: SignInInput, deviceToken: string | undefined
     throw new ApiError("RATE_LIMITED", "Too many failed attempts. Try again in 15 minutes or reset your password.");
   }
 
-  const valid = await verifyPassword(user.passwordHash, input.password);
+  // An account made with Google has no password: it fails here like a wrong password (no hint either way).
+  const valid = user.passwordHash ? await verifyPassword(user.passwordHash, input.password) : (await verifyPassword(await getDummyHash(), input.password), false);
   if (!valid) {
     const failed = user.failedLogins + 1;
     await db.userAccount.update({

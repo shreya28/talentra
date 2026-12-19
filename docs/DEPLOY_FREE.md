@@ -25,6 +25,7 @@ Never commit secrets or paste them into chat. Each value goes only into the serv
 | Supabase secret key | Supabase → Project Settings → API Keys → *secret* key | Space only |
 | Hugging Face token (Write) | huggingface.co → Settings → Access Tokens | GitHub secret `HF_TOKEN` |
 | Hugging Face token (Read) | same page, a second token | Vercel `BACKEND_AUTH_TOKEN` |
+| Google OAuth client ID and secret (optional) | Google Cloud Console, see below | Vercel `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 
 ## 1. Supabase
 
@@ -102,6 +103,24 @@ Then Actions → **deploy-space** → *Run workflow*. The Space builds for about
 - Open the site, sign in as a demo candidate, and upload a resume. After a minute, its parsed skills should appear.
 - Sign in as `admin@demo.talentra.test` with your admin password → AI operations should show the worker online.
 - Vercel and the Space each keep logs: Vercel → Deployments → Logs; Space → Logs.
+
+## Optional: Google sign-in
+
+"Continue with Google" appears on the sign-in and register pages once both Google settings are present. Google Cloud's OAuth setup is free and doesn't need a card.
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → create a project, e.g. `talentra`.
+2. **Google Auth Platform → Branding**: app name *Talentra*, your support email, and the Vercel address as the home page. **Audience**: *External*. While the app is in *Testing*, only the Google accounts you add as test users can sign in; choose **Publish app** when anyone should be able to. Talentra asks only for the basic `openid`, `email` and `profile` scopes, which don't need Google's review.
+3. **Clients → Create client → Web application**. Under **Authorised redirect URIs** add:
+   - `https://<your-vercel-address>/api/auth/google/callback`
+   - `http://localhost:3000/api/auth/google/callback` (for your own computer)
+4. Copy the client ID and secret into Vercel as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (and into your own `.env` for local use), then redeploy.
+
+How it behaves:
+
+- **New people** use *Sign up with Google* on the register page. They still pick candidate or employer and accept the terms; Google provides their name and verified email. Such accounts have no password.
+- **Existing accounts** link Google once from **Settings → Sign-in methods** while signed in. Talentra never links a Google account just because the email matches, because it doesn't verify emails itself: someone could otherwise register another person's email with their own password and inherit their Google sign-ins.
+- A linked Google account can be unlinked from Settings, unless it's the account's only way to sign in.
+- If the redirect address doesn't exactly match `APP_URL` + `/api/auth/google/callback`, Google shows *redirect_uri_mismatch*: check `APP_URL` and the URIs from step 3.
 
 ## If something fails
 

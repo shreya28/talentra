@@ -496,6 +496,7 @@ svg text { font-family: "Inter", sans-serif; }
     <thead><tr><th style="width:24%">Area</th><th>How Talentra handles it</th></tr></thead>
     <tbody>
       <tr><td>Passwords</td><td>Hashed with argon2id and never stored as text. Five failed attempts lock the account for 15 minutes. Error messages are the same whether or not the account exists.</td></tr>
+      <tr><td>Google sign-in</td><td>Optional "Continue with Google" using Google's standard secure flow (OpenID Connect with PKCE). New users can sign up with Google; existing users link Google from Settings while signed in. A Google account is never attached just because the email matches.</td></tr>
       <tr><td>Sessions</td><td>A random 256-bit token in a secure, HttpOnly cookie. The database stores only its hash. Suspending a user ends all their sessions at once.</td></tr>
       <tr><td>Permissions</td><td>Two layers on the server for every request: <em>can this role do this?</em> (permissions) and <em>can this person see this record?</em> (row-level policies). Out-of-scope records return "not found".</td></tr>
       <tr><td>Forged requests (CSRF)</td><td>Every request that changes something must come from Talentra's own address.</td></tr>

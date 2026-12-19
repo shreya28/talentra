@@ -10,13 +10,14 @@ import { Checkbox, Field, Input } from "@/components/ui/form-controls";
 import { api, ApiClientError } from "@/lib/api/client";
 import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
 import { cn } from "@/lib/utils";
+import { GoogleButton, GoogleNotice, OrDivider } from "@/components/auth/google-button";
 
 const TYPES = [
   { value: "candidate", label: "I'm looking for work", icon: UserRound },
   { value: "employer", label: "I'm hiring", icon: Briefcase },
 ] as const;
 
-export function RegisterForm() {
+export function RegisterForm({ google, googleCode }: { google: boolean; googleCode?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -25,6 +26,8 @@ export function RegisterForm() {
     handleSubmit,
     setValue,
     setError,
+    trigger,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema) as Resolver<RegisterInput>,
@@ -47,8 +50,22 @@ export function RegisterForm() {
     }
   });
 
+  // Google sign-up needs the same choices as the form, minus name, email and password (Google gives those).
+  const googlePayload = async () => {
+    setFormError(null);
+    const fields = ["accountType", "acceptTerms", ...(accountType === "employer" ? (["organisationName"] as const) : [])] as const;
+    const fieldsOk = await trigger(fields);
+    const v = getValues();
+    // The schema's company-name rule only runs once every field is valid, so check it here directly.
+    const orgMissing = v.accountType === "employer" && (v.organisationName?.trim().length ?? 0) < 2;
+    if (orgMissing) setError("organisationName", { message: "Enter your company name" });
+    if (!fieldsOk || orgMissing) return null;
+    return { intent: "register", accountType: v.accountType, organisationName: v.organisationName, acceptTerms: v.acceptTerms };
+  };
+
   return (
     <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-4">
+      {!formError && <GoogleNotice code={googleCode} />}
       {formError && (
         <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2.5 text-[13px] text-danger-700">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -99,6 +116,13 @@ export function RegisterForm() {
       <Button type="submit" size="lg" loading={isSubmitting} className="mt-1">
         Create account
       </Button>
+      {google && (
+        <>
+          <OrDivider />
+          <GoogleButton label="Sign up with Google" payload={googlePayload} onError={setFormError} />
+          <p className="-mt-2 text-center text-xs text-fg-muted">Choose your account type{accountType === "employer" ? ", enter your company name" : ""} and accept the terms first. Google provides your name and email.</p>
+        </>
+      )}
     </form>
   );
 }
