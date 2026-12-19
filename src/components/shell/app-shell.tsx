@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlay";
 import { api } from "@/lib/api/client";
 import { KAIRI_STORAGE_KEYS, KairiProvider, useKairi } from "@/components/kairi/kairi-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Sidebar } from "./sidebar";
 import { CommandSearch } from "./command-search";
 import type { NavSection } from "./nav-config";
@@ -45,7 +46,7 @@ export function AppShell({ user, nav, children }: { user: ShellUser; nav: NavSec
 
       <D.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <D.Portal>
-          <D.Overlay className="fixed inset-0 z-40 bg-navy-950/30 backdrop-blur-[2px] lg:hidden" />
+          <D.Overlay className="fixed inset-0 z-40 bg-scrim/30 backdrop-blur-[2px] lg:hidden" />
           <D.Content className="fixed inset-y-0 left-0 z-50 w-64 lg:hidden data-[state=open]:animate-fade-in">
             <D.Title className="sr-only">Navigation</D.Title>
             <D.Description className="sr-only">Main navigation</D.Description>
@@ -55,7 +56,7 @@ export function AppShell({ user, nav, children }: { user: ShellUser; nav: NavSec
       </D.Root>
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/70 bg-warm-white/75 px-4 shadow-[0_1px_0_rgb(185_167_245/0.18)] backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-glass/70 bg-warm-white/75 px-4 shadow-[0_1px_0_rgb(185_167_245/0.18)] backdrop-blur-xl sm:px-6 classic:h-14 classic:border-line classic:bg-surface/85 classic:shadow-none">
           <Button data-tour="menu" variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
             <MenuIcon />
           </Button>
@@ -64,11 +65,13 @@ export function AppShell({ user, nav, children }: { user: ShellUser; nav: NavSec
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             <TourButton />
+            <ThemeToggle className="hidden sm:inline-flex" />
+            <ThemeToggle compact className="sm:hidden" />
             <Button data-tour="notifications" variant="ghost" size="icon-sm" asChild aria-label={`Notifications${user.unread ? `, ${user.unread} unread` : ""}`}>
               <Link href="/app/notifications" className="relative">
                 <Bell />
                 {user.unread > 0 && (
-                  <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-[#e07bb0] text-[9px] font-semibold text-white tabular ring-2 ring-white">
+                  <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-rose text-[9px] font-semibold text-on-accent tabular ring-2 ring-surface">
                     {user.unread > 9 ? "9+" : user.unread}
                   </span>
                 )}
@@ -112,7 +115,7 @@ export function AppShell({ user, nav, children }: { user: ShellUser; nav: NavSec
 function TourButton() {
   const { startTour } = useKairi();
   return (
-    <Button variant="secondary" size="sm" onClick={startTour} className="hidden border-brand-100 bg-gradient-to-r from-brand-50 to-pink/40 md:inline-flex">
+    <Button variant="secondary" size="sm" onClick={startTour} className="hidden border-brand-100 bg-gradient-to-r from-brand-50 to-pink/40 md:inline-flex classic:border-line-strong classic:bg-none">
       <Sparkles className="text-brand-600" /> Take a Tour with Kairi
     </Button>
   );

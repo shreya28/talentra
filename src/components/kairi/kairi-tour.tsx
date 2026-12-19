@@ -4,10 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, RotateCcw, X } from "lucide-react";
 import type { NavSection } from "@/components/shell/nav-config";
-import { PAGE_GUIDES, KAIRI_SIGN_OFF } from "@/lib/kairi/guide";
+import { PAGE_GUIDES } from "@/lib/kairi/guide";
 import { cn } from "@/lib/utils";
 import { Kairi, type KairiExpression } from "./kairi-character";
 import { useKairi } from "./kairi-provider";
+import { KairiSignOff } from "./kairi-sign-off";
 
 type Step = {
   id: string;
@@ -203,7 +204,7 @@ export function KairiTour({ nav, firstName, onClose }: { nav: NavSection[]; firs
           style={{ ...rect, boxShadow: "0 0 0 9999px rgb(40 36 58 / 0.55), 0 0 0 6px rgb(185 167 245 / 0.35)" }}
         />
       ) : (
-        <div aria-hidden className="fixed inset-0 bg-navy-950/55 backdrop-blur-[2px] transition-opacity" />
+        <div aria-hidden className="fixed inset-0 bg-scrim/55 backdrop-blur-[2px] transition-opacity" />
       )}
       {/* Clicks outside the card do nothing during the tour (the page underneath stays as it was). */}
       <div className="fixed inset-0" onClick={(e) => e.stopPropagation()} />
@@ -221,7 +222,7 @@ export function KairiTour({ nav, firstName, onClose }: { nav: NavSection[]; firs
         )}
         style={place ?? undefined}
       >
-        <div key={done ? "done" : step.id} className="kairi-bubble overflow-hidden rounded-xl border border-white bg-warm-white shadow-lg ring-1 ring-brand-100">
+        <div key={done ? "done" : step.id} className="kairi-bubble overflow-hidden rounded-xl border border-glass bg-warm-white shadow-lg ring-1 ring-brand-100">
           <div className="pastel-wash flex items-center gap-3 px-4 pb-2 pt-3">
             <Kairi expression={done ? "celebrating" : step.expression} size={64} waving={i === 0 && !done} />
             <div className="min-w-0 flex-1">
@@ -230,13 +231,13 @@ export function KairiTour({ nav, firstName, onClose }: { nav: NavSection[]; firs
               </p>
               <h2 id="kairi-tour-title" className="font-display text-lg font-extrabold leading-tight text-fg">{title}</h2>
             </div>
-            <button onClick={onClose} aria-label="Skip the tour" title="Skip the tour" className="grid size-8 place-items-center self-start rounded-md text-ink-600 hover:bg-white/70">
+            <button onClick={onClose} aria-label="Skip the tour" title="Skip the tour" className="grid size-8 place-items-center self-start rounded-md text-ink-600 hover:bg-surface/70">
               <X className="size-4" />
             </button>
           </div>
           <div className="px-4 pb-4 pt-3">
             <p id="kairi-tour-text" className="text-[14px] leading-relaxed text-ink-700">{text}</p>
-            {done && <p className="mt-2 font-hand text-xl leading-tight text-brand-700">{KAIRI_SIGN_OFF}</p>}
+            {done && <KairiSignOff className="mt-2 font-hand text-xl leading-tight text-brand-700" />}
             {!done && step.href && (
               <Link href={step.href} onClick={onClose} className="mt-2 inline-block text-[13px] font-semibold text-brand-700 underline-offset-4 hover:underline">
                 Take me there →
@@ -245,17 +246,17 @@ export function KairiTour({ nav, firstName, onClose }: { nav: NavSection[]; firs
 
             <div className="mt-4 flex gap-1" aria-hidden>
               {steps.map((s, n) => (
-                <span key={s.id} className={cn("h-1.5 flex-1 rounded-full transition-colors", done || n <= i ? "bg-gradient-to-r from-brand-400 to-[#f28dbb]" : "bg-ink-150")} />
+                <span key={s.id} className={cn("h-1.5 flex-1 rounded-full transition-colors", done || n <= i ? "bg-gradient-to-r from-brand-400 to-blush" : "bg-ink-150")} />
               ))}
             </div>
 
             <div className="mt-4 flex items-center gap-2">
               {done ? (
                 <>
-                  <button onClick={restart} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-white px-3 text-sm font-semibold text-fg hover:bg-brand-50">
+                  <button onClick={restart} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-fg hover:bg-brand-50">
                     <RotateCcw className="size-4" /> Restart tour
                   </button>
-                  <button onClick={onClose} className="ml-auto inline-flex h-9 items-center rounded-md bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-800">
+                  <button onClick={onClose} className="ml-auto inline-flex h-9 items-center rounded-md bg-navy-900 px-4 text-sm font-semibold text-on-accent hover:bg-navy-800">
                     Finish tour
                   </button>
                 </>
@@ -264,12 +265,12 @@ export function KairiTour({ nav, firstName, onClose }: { nav: NavSection[]; firs
                   <button
                     onClick={prev}
                     disabled={i === 0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-white px-3 text-sm font-semibold text-fg hover:bg-brand-50 disabled:opacity-40"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-fg hover:bg-brand-50 disabled:opacity-40"
                   >
                     <ArrowLeft className="size-4" /> Previous
                   </button>
                   <button onClick={onClose} className="h-9 px-2 text-sm font-medium text-fg-muted hover:text-fg">Skip</button>
-                  <button onClick={next} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-md bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-800">
+                  <button onClick={next} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-md bg-navy-900 px-4 text-sm font-semibold text-on-accent hover:bg-navy-800">
                     {i === total - 1 ? "Finish" : "Next"} <ArrowRight className="size-4" />
                   </button>
                 </>

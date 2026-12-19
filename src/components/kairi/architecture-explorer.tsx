@@ -50,7 +50,7 @@ export function ArchitectureExplorer() {
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="rounded-xl border border-white bg-white/80 p-3 shadow-sm ring-1 ring-ink-150/70 sm:p-5">
+      <div className="min-w-0 rounded-xl border border-glass bg-surface/80 p-3 shadow-sm ring-1 ring-ink-150/70 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Watch a request travel:</span>
           {JOURNEYS.map((j) => (
@@ -60,7 +60,7 @@ export function ArchitectureExplorer() {
               aria-pressed={journeyId === j.id}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors",
-                journeyId === j.id ? "bg-navy-900 text-white ring-navy-900" : "bg-white text-ink-700 ring-ink-200 hover:bg-brand-50",
+                journeyId === j.id ? "bg-navy-900 text-on-accent ring-navy-900" : "bg-surface text-ink-700 ring-ink-200 hover:bg-brand-50",
               )}
             >
               {j.label}
@@ -81,7 +81,7 @@ export function ArchitectureExplorer() {
           <svg viewBox="0 0 1000 540" className="min-w-[640px]" role="group" aria-label="Talentra architecture diagram">
             <defs>
               <pattern id="arch-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="2" r="1.3" fill="#e4dcea" />
+                <circle cx="2" cy="2" r="1.3" fill="#e4dcea" className="midnight:fill-[#34324d]" />
               </pattern>
             </defs>
             <rect width="1000" height="540" rx="18" fill="url(#arch-dots)" />
@@ -92,7 +92,7 @@ export function ArchitectureExplorer() {
               const d = `M${A.x} ${A.y + H / 2} C${A.x} ${(A.y + B.y) / 2 + 20}, ${B.x} ${(A.y + B.y) / 2 - 20}, ${B.x} ${B.y - H / 2}`;
               return (
                 <g key={`${a}-${b}`}>
-                  <path d={d} fill="none" stroke={on ? "#8f78e3" : "#d8cff0"} strokeWidth={on ? 3.5 : 2.5} strokeLinecap="round" />
+                  <path d={d} fill="none" stroke={on ? "#8f78e3" : "#d8cff0"} strokeWidth={on ? 3.5 : 2.5} strokeLinecap="round" className={on ? undefined : "midnight:stroke-[#3f3a62]"} />
                   <path d={d} fill="none" stroke={on ? "#f28dbb" : "#b9a7f5"} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 14" className="arch-flow" opacity={on ? 1 : 0.55} />
                 </g>
               );
@@ -131,11 +131,12 @@ export function ArchitectureExplorer() {
                     rx="16"
                     fill={n.colour}
                     stroke={isActive || inJourney ? "#6e55cb" : "#ffffff"}
+                    className={isActive || inJourney ? "midnight:stroke-[#b9a7f5]" : "midnight:stroke-[#3a3658]"}
                     strokeWidth={isActive ? 3 : 2}
                     style={{ filter: "drop-shadow(0 6px 10px rgb(68 48 120 / 0.12))" }}
                   />
                   <text x={n.x} y={n.y - 4} textAnchor="middle" className="fill-[#28243a] font-display text-[17px] font-bold">{n.label}</text>
-                  <text x={n.x} y={n.y + 16} textAnchor="middle" className="fill-[#554f64] text-[11.5px]">{n.sub}</text>
+                  <text x={n.x} y={n.y + 16} textAnchor="middle" className="fill-[#443e55] text-[11.5px]">{n.sub}</text>
                 </g>
               );
             })}
@@ -151,7 +152,7 @@ export function ArchitectureExplorer() {
                   k === step ? "bg-brand-50 text-fg ring-1 ring-brand-200" : k < step ? "text-ink-600" : "text-fg-subtle",
                 )}
               >
-                <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold", k <= step ? "bg-brand-600 text-white" : "bg-ink-150 text-ink-500")}>{k + 1}</span>
+                <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold", k <= step ? "bg-brand-600 text-on-accent" : "bg-ink-150 text-ink-500")}>{k + 1}</span>
                 <button className="text-left" onClick={() => { setPlaying(false); setStep(k); }}>{s.text}</button>
               </li>
             ))}
@@ -159,7 +160,7 @@ export function ArchitectureExplorer() {
         )}
       </div>
 
-      <aside className="rounded-xl border border-white bg-white/85 shadow-sm ring-1 ring-ink-150/70" aria-live="polite">
+      <aside className="rounded-xl border border-glass bg-surface/85 shadow-sm ring-1 ring-ink-150/70" aria-live="polite">
         <div className="pastel-wash flex items-center gap-3 rounded-t-xl px-4 py-3">
           <Kairi expression={level === "simple" ? "explaining" : "thinking"} size={60} />
           <div>
@@ -176,7 +177,7 @@ export function ArchitectureExplorer() {
                 role="radio"
                 aria-checked={level === l}
                 onClick={() => setLevel(l)}
-                className={cn("flex-1 rounded-md py-1.5 text-xs font-semibold capitalize", level === l ? "bg-white text-brand-700 shadow-xs" : "text-fg-muted")}
+                className={cn("flex-1 rounded-md py-1.5 text-xs font-semibold capitalize", level === l ? "bg-surface text-brand-700 shadow-xs" : "text-fg-muted")}
               >
                 {l === "simple" ? "Beginner-friendly" : "Technical"}
               </button>

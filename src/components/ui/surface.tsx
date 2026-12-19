@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card" className={cn("rounded-lg border border-white bg-surface/95 shadow-sm ring-1 ring-ink-150/70", className)} {...props} />;
+  return <div data-slot="card" className={cn("rounded-lg border border-glass bg-surface/95 shadow-sm ring-1 ring-ink-150/70", className)} {...props} />;
 }
 
 export function CardHeader({ className, title, description, action }: { className?: string; title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode }) {
@@ -31,7 +31,7 @@ const badgeVariants = cva("inline-flex items-center gap-1 rounded-xs px-1.5 py-0
       warning: "bg-warning-50 text-warning-700 ring-warning-600/25",
       danger: "bg-danger-50 text-danger-700 ring-danger-600/20",
       info: "bg-info-50 text-info-600 ring-info-600/20",
-      navy: "bg-navy-900 text-white ring-navy-900",
+      navy: "bg-navy-900 text-on-accent ring-navy-900",
     },
   },
   defaultVariants: { tone: "neutral" },
@@ -46,7 +46,7 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     <div
       aria-hidden
       className={cn(
-        "rounded-md bg-ink-100 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.6),transparent)] bg-[length:400px_100%] bg-no-repeat animate-shimmer",
+        "rounded-md bg-ink-100 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.6),transparent)] midnight:bg-[linear-gradient(90deg,transparent,rgb(210_200_240/0.08),transparent)] bg-[length:400px_100%] bg-no-repeat animate-shimmer",
         className,
       )}
       {...props}
@@ -96,7 +96,7 @@ export function Progress({ value, className, label }: { value: number; className
   const v = Math.max(0, Math.min(100, value));
   return (
     <div className={cn("h-2 w-full overflow-hidden rounded-full bg-ink-150", className)} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className="h-full rounded-full bg-gradient-to-r from-brand-400 via-brand-500 to-[#f28dbb] transition-[width] duration-700 ease-out" style={{ width: `${v}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-brand-400 via-brand-500 to-blush transition-[width] duration-700 ease-out" style={{ width: `${v}%` }} />
     </div>
   );
 }

@@ -209,3 +209,10 @@ export function guideFor(path: string): PageGuide {
 
 export const KAIRI_SIGN_OFF = "Big dreams, little steps, endless possibilities. I'm rooting for you! 🌸";
 export const KAIRI_TAGLINE = "Your little guide to big career moves.";
+
+/** Midnight Serenity: the same Kairi, a little calmer. Only the words change; what Kairi can do does not. */
+export const KAIRI_MIDNIGHT = {
+  hello: "It's a peaceful little moment. What shall we work on today? 🌙",
+  clarity: "Need a little clarity? I'm right here.",
+  signOff: "Take a breath. You're doing just fine. Let's make tomorrow a little brighter, one small step at a time. 🌙",
+};

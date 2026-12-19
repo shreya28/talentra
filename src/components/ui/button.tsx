@@ -9,11 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-navy-900 text-white shadow-sm hover:-translate-y-px hover:bg-navy-800 hover:shadow-md active:bg-navy-950",
-        accent: "bg-gradient-to-r from-brand-600 to-[#c25aa0] text-white shadow-glow hover:-translate-y-px hover:brightness-105",
+        primary: "bg-navy-900 text-on-accent shadow-sm hover:-translate-y-px hover:bg-navy-800 hover:shadow-md active:bg-navy-950",
+        accent: "bg-gradient-to-r from-brand-600 to-berry text-on-accent shadow-glow hover:-translate-y-px hover:brightness-105",
         secondary: "border border-line-strong bg-surface/90 text-fg shadow-xs hover:-translate-y-px hover:border-brand-200 hover:bg-brand-50",
         ghost: "text-ink-600 hover:bg-brand-50 hover:text-fg",
-        danger: "bg-danger-600 text-white shadow-xs hover:bg-danger-700",
+        danger: "bg-danger-600 text-on-accent shadow-xs hover:bg-danger-700",
         link: "h-auto px-0 text-brand-700 underline-offset-4 hover:underline",
       },
       size: {

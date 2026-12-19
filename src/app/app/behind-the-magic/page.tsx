@@ -11,7 +11,7 @@ export default async function BehindTheMagicPage() {
   await requireUser(); // signed-in users only: this describes how the platform is built
   return (
     <div className="mx-auto max-w-7xl">
-      <section className="pastel-wash relative mb-8 overflow-hidden rounded-xl border border-white px-6 py-8 shadow-sm sm:px-10 sm:py-10">
+      <section className="pastel-wash relative mb-8 overflow-hidden rounded-xl border border-glass px-6 py-8 shadow-sm sm:px-10 sm:py-10">
         <div className="relative z-10 max-w-2xl">
           <p className="font-hand text-2xl text-brand-700">psst… want to see how it works?</p>
           <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight text-fg sm:text-5xl">Behind the Magic ⚙️</h1>
@@ -42,7 +42,7 @@ export default async function BehindTheMagicPage() {
                 <li
                   key={t.name}
                   data-slot="card"
-                  className={`group rounded-lg border border-white bg-gradient-to-br ${group.tint} to-white p-4 shadow-sm ring-1 ring-ink-150/70 transition-transform duration-200 hover:-translate-y-1 hover:shadow-md`}
+                  className={`group rounded-lg border border-glass bg-gradient-to-br ${group.tint} to-surface p-4 shadow-sm ring-1 ring-ink-150/70 transition-transform duration-200 hover:-translate-y-1 hover:shadow-md`}
                 >
                   <div className="flex items-center gap-3">
                     <span

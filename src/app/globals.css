@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Three looks, chosen per browser: the Kairi pastel theme (default), the original Talentra theme and
+   Midnight Serenity (dark). Each is a set of values for the same tokens, so components are shared.
+   `classic:` / `midnight:` style a component only in that theme, for the few places tokens can't reach. */
+@custom-variant classic (&:where([data-theme="classic"], [data-theme="classic"] *));
+@custom-variant midnight (&:where([data-theme="midnight"], [data-theme="midnight"] *));
+
 /*
  * Talentra design tokens: the Kairi pastel identity.
  * Warm white canvas, deep plum ink for text and primary actions, lavender as the one accent,
@@ -26,6 +32,12 @@
   --color-peach: #ffd8c2;
   --color-warm-white: #fffcfa;
   --color-deep: #28243a;
+  /* Gradient accents (pink end of buttons, badges and bars) */
+  --color-blush: #f28dbb;
+  --color-rose: #e07bb0;
+  --color-berry: #c25aa0;
+  --color-apricot: #e8865a;
+  --color-sprout: #8fd9b0;
 
   /* Deep plum (was midnight navy): primary actions, tooltips, dark text on pastels */
   --color-navy-950: #1c1929;
@@ -53,12 +65,12 @@
   --color-ink-150: #eee8f1;
   --color-ink-200: #e4dcea;
   --color-ink-300: #cdc3d6;
-  --color-ink-400: #9b92aa;
-  --color-ink-500: #6f6880;
-  --color-ink-600: #554f64;
-  --color-ink-700: #413c4f;
-  --color-ink-800: #322d40;
-  --color-ink-900: #28243a;
+  --color-ink-400: #82798f;
+  --color-ink-500: #5c556e;
+  --color-ink-600: #443e55;
+  --color-ink-700: #342f45;
+  --color-ink-800: #2a2639;
+  --color-ink-900: #211d30;
 
   /* Semantic */
   --color-success-50: #ecfdf3;
@@ -80,8 +92,14 @@
   --color-line: var(--color-ink-150);
   --color-line-strong: var(--color-ink-200);
   --color-fg: var(--color-ink-900);
-  --color-fg-muted: var(--color-ink-500);
-  --color-fg-subtle: var(--color-ink-400);
+  --color-fg-muted: var(--color-ink-600);
+  --color-fg-subtle: var(--color-ink-500);
+  /* The light hairline on glassy cards and bubbles (white in the light themes) */
+  --color-glass: #ffffff;
+  /* Text and icons on solid accent fills: primary buttons, chips, the user's chat bubble */
+  --color-on-accent: #ffffff;
+  /* Dimmed backdrop behind dialogs, drawers and the tour spotlight */
+  --color-scrim: #1c1929;
 
   /* Radius scale: soft and friendly, still not pill-everything */
   --radius-xs: 6px;
@@ -139,6 +157,148 @@
   }
 }
 
+/* The original Talentra theme: midnight navy, one indigo accent, cool neutrals, tighter radii.
+   Text neutrals are a step darker than the first version for readability. */
+html[data-theme="classic"] {
+  --color-lavender: #9eabfd;
+  --color-pink: #eef1ff;
+  --color-butter: #f5f7fb;
+  --color-mint: #e9f7f0;
+  --color-sky: #e6f0fd;
+  --color-peach: #f1f2f8;
+  --color-warm-white: #f7f8fb;
+  --color-deep: #0b1229;
+  --color-blush: #7a86f8;
+  --color-rose: #5b63f0;
+  --color-berry: #3a39c4;
+  --color-apricot: #5b63f0;
+
+  --color-scrim: #070b1a;
+  --color-navy-950: #070b1a;
+  --color-navy-900: #0b1229;
+  --color-navy-850: #0f1733;
+  --color-navy-800: #131d3f;
+  --color-navy-700: #1c2852;
+  --color-navy-600: #2a3870;
+
+  --color-brand-50: #eef1ff;
+  --color-brand-100: #dfe4ff;
+  --color-brand-200: #c4cdff;
+  --color-brand-300: #9eabfd;
+  --color-brand-400: #7a86f8;
+  --color-brand-500: #5b63f0;
+  --color-brand-600: #4747e2;
+  --color-brand-700: #3a39c4;
+  --color-brand-800: #31329e;
+  --color-brand-900: #2d307d;
+
+  --color-ink-50: #f7f8fb;
+  --color-ink-100: #eff1f6;
+  --color-ink-150: #e6e9f0;
+  --color-ink-200: #dce0e9;
+  --color-ink-300: #c2c8d6;
+  --color-ink-400: #858da2;
+  --color-ink-500: #5d6579;
+  --color-ink-600: #454c5f;
+  --color-ink-700: #333a4d;
+  --color-ink-800: #222837;
+  --color-ink-900: #131824;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 12px 24px -6px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+  --shadow-glow: 0 6px 16px -6px rgb(91 99 240 / 0.45);
+  --shadow-focus: 0 0 0 3px rgb(91 99 240 / 0.25);
+}
+
+/* Midnight Serenity: a calm, low-glare dark theme. Deep indigo-night surfaces, the same lavender
+   accent, and pastels softened to dusk tints. Scales are inverted (50 is darkest, 900 lightest)
+   so every component that reads "light background, dark text" stays readable without its own dark version.
+   Text contrast on cards (#27273b): primary 12.8:1, secondary 7.3:1, subtle 5.7:1; dark text on lavender 8:1. */
+html[data-theme="midnight"] {
+  color-scheme: dark;
+
+  --color-lavender: #b9a7f5;
+  --color-pink: #3b2c41;
+  --color-butter: #35311f;
+  --color-mint: #1f3430;
+  --color-sky: #1f2d42;
+  --color-peach: #3a2c2f;
+  --color-warm-white: #151522;
+  --color-deep: #f1eff8;
+  --color-blush: #ddafc9;
+  --color-rose: #d7a6c4;
+  --color-berry: #c993b9;
+  --color-apricot: #e6bca8;
+  --color-sprout: #a9d8c0;
+
+  /* Primary actions: muted lavender with dark text */
+  --color-navy-950: #a796ea;
+  --color-navy-900: #b9a7f5;
+  --color-navy-850: #bfaef6;
+  --color-navy-800: #c6b8f7;
+  --color-navy-700: #d0c4f9;
+  --color-navy-600: #dad0fa;
+
+  --color-brand-50: #25223a;
+  --color-brand-100: #2e2a4a;
+  --color-brand-200: #3d3763;
+  --color-brand-300: #5b5190;
+  --color-brand-400: #8f80d6;
+  --color-brand-500: #b9a7f5;
+  --color-brand-600: #c7b9f8;
+  --color-brand-700: #d4c9fa;
+  --color-brand-800: #e1d9fc;
+  --color-brand-900: #ede8fe;
+
+  --color-ink-50: #222235;
+  --color-ink-100: #2b2b41;
+  --color-ink-150: #323249;
+  --color-ink-200: #3c3a55;
+  --color-ink-300: #534f70;
+  --color-ink-400: #89869d;
+  --color-ink-500: #a29fb6;
+  --color-ink-600: #b8b5c9;
+  --color-ink-700: #d2cfe0;
+  --color-ink-800: #e3e0ee;
+  --color-ink-900: #f1eff8;
+
+  /* Status colours: the same meanings, in soft pastels that read on dark */
+  --color-success-50: #1d3029;
+  --color-success-600: #8fd0ae;
+  --color-success-700: #a9d8c0;
+  --color-warning-50: #332d1d;
+  --color-warning-600: #e3c57f;
+  --color-warning-700: #e8d69b;
+  --color-danger-50: #3a2026;
+  --color-danger-600: #e79aa6;
+  --color-danger-700: #efb3bc;
+  --color-info-50: #1e2a3b;
+  --color-info-600: #a9c8e8;
+
+  --color-canvas: #151522;
+  --color-surface: #27273b;
+  --color-line: rgb(210 200 240 / 0.12);
+  --color-line-strong: rgb(210 200 240 / 0.18);
+  --color-glass: rgb(210 200 240 / 0.12);
+  --color-on-accent: #1b1b2b;
+  --color-scrim: #07070d;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.18);
+  --shadow-md: 0 8px 18px -6px rgb(0 0 0 / 0.45), 0 2px 4px -2px rgb(0 0 0 / 0.25);
+  --shadow-lg: 0 20px 44px -12px rgb(0 0 0 / 0.6), 0 6px 12px -6px rgb(0 0 0 / 0.3);
+  --shadow-glow: 0 8px 24px -10px rgb(185 167 245 / 0.35);
+  --shadow-focus: 0 0 0 3px rgb(185 167 245 / 0.4);
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -167,6 +327,49 @@
   ::selection {
     background: var(--color-pink);
   }
+  html[data-theme="classic"] body {
+    background: var(--color-canvas);
+  }
+  html[data-theme="classic"] ::selection {
+    background: var(--color-brand-100);
+  }
+  html[data-theme="midnight"] body {
+    background:
+      radial-gradient(900px 520px at 100% -10%, rgb(185 167 245 / 0.1), transparent 60%),
+      radial-gradient(800px 480px at -10% 0%, rgb(169 200 232 / 0.07), transparent 60%),
+      radial-gradient(700px 500px at 50% 115%, rgb(221 175 201 / 0.05), transparent 60%),
+      var(--color-canvas);
+    background-attachment: fixed;
+  }
+  /* A few distant stars behind everything, only where the night sky shows between cards. */
+  html[data-theme="midnight"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 8% 14%, rgb(241 239 248 / 0.7), transparent 100%),
+      radial-gradient(1px 1px at 23% 62%, rgb(241 239 248 / 0.5), transparent 100%),
+      radial-gradient(1.5px 1.5px at 37% 9%, rgb(185 167 245 / 0.7), transparent 100%),
+      radial-gradient(1px 1px at 52% 78%, rgb(241 239 248 / 0.45), transparent 100%),
+      radial-gradient(1px 1px at 64% 31%, rgb(241 239 248 / 0.6), transparent 100%),
+      radial-gradient(1.5px 1.5px at 79% 12%, rgb(169 200 232 / 0.7), transparent 100%),
+      radial-gradient(1px 1px at 88% 56%, rgb(241 239 248 / 0.5), transparent 100%),
+      radial-gradient(1px 1px at 95% 88%, rgb(221 175 201 / 0.55), transparent 100%),
+      radial-gradient(1px 1px at 15% 92%, rgb(241 239 248 / 0.4), transparent 100%);
+    animation: midnight-twinkle 9s ease-in-out infinite alternate;
+  }
+  html[data-theme="midnight"] ::selection {
+    background: rgb(185 167 245 / 0.35);
+  }
+  @keyframes midnight-twinkle { from { opacity: 0.45; } to { opacity: 0.85; } }
+
+  /* Switching looks cross-fades the page instead of snapping (skipped with reduced motion). */
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   /* Tabular numbers everywhere numbers are compared */
   .tabular { font-variant-numeric: tabular-nums; }
 }
@@ -187,6 +390,19 @@
       radial-gradient(50% 60% at 20% 95%, rgb(255 240 179 / 0.8), transparent 70%),
       #f6f1ff;
   }
+  html[data-theme="midnight"] .pastel-wash {
+    background:
+      radial-gradient(60% 70% at 15% 20%, rgb(221 175 201 / 0.16), transparent 70%),
+      radial-gradient(55% 60% at 85% 15%, rgb(169 200 232 / 0.14), transparent 70%),
+      radial-gradient(60% 70% at 70% 90%, rgb(169 216 192 / 0.1), transparent 70%),
+      radial-gradient(50% 60% at 20% 95%, rgb(232 214 155 / 0.08), transparent 70%),
+      #1f1f32;
+  }
+  html[data-theme="classic"] .pastel-wash {
+    background:
+      radial-gradient(60% 80% at 90% 0%, rgb(122 134 248 / 0.16), transparent 70%),
+      linear-gradient(135deg, #eef1ff 0%, #f7f8fb 60%, #ffffff 100%);
+  }
 }
 
 /* Kairi's body language. Everything here is switched off by the reduced-motion rule below. */
@@ -203,6 +419,9 @@
   .kairi .kairi-sparkle path:nth-child(2) { animation-delay: 0.3s; }
   .kairi .kairi-sparkle path:nth-child(3) { animation-delay: 0.6s; }
   .kairi .kairi-heart { animation: kairi-twinkle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  /* Midnight: the night stars twinkle slowly, much calmer than the celebration sparkles */
+  .kairi .kairi-night-star { animation: kairi-twinkle 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .kairi .kairi-night-star:nth-child(3) { animation-delay: 1.4s; }
 
   /* Speech bubble and typing dots */
   .kairi-bubble { animation: pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
@@ -242,7 +461,8 @@
     transition-duration: 1ms !important;
   }
   /* Looping decoration stops entirely rather than flickering at 1ms. */
-  .kairi, .kairi *, .kairi-float, .kairi-confetti, .animate-drift, .animate-float, .arch-flow, .arch-pulse {
+  .kairi, .kairi *, .kairi-float, .kairi-confetti, .animate-drift, .animate-float, .arch-flow, .arch-pulse,
+  html[data-theme="midnight"] body::before {
     animation: none !important;
   }
 }

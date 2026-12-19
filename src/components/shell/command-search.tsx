@@ -51,7 +51,7 @@ export function CommandSearch({ nav }: { nav: NavSection[] }) {
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
-          <D.Overlay className="fixed inset-0 z-50 bg-navy-950/30 data-[state=open]:animate-fade-in" />
+          <D.Overlay className="fixed inset-0 z-50 bg-scrim/30 data-[state=open]:animate-fade-in" />
           <D.Content className="fixed left-1/2 top-[18vh] z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface shadow-lg data-[state=open]:animate-fade-in">
             <D.Title className="sr-only">Jump to a page</D.Title>
             <D.Description className="sr-only">Type to filter pages, use arrow keys and Enter to open.</D.Description>

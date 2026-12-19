@@ -31,7 +31,7 @@ export default async function RestrictionsPage({ searchParams }: PageProps<"/app
       </div>
       <nav className="mb-3 flex gap-1.5" aria-label="Views">
         {(["open", "lifted"] as const).map((v) => (
-          <Link key={v} href={`/app/admin/restrictions?view=${v}`} aria-current={v === view ? "page" : undefined} className={cn("rounded-md px-3 py-1.5 text-[13px] font-medium ring-1 ring-line", v === view ? "bg-navy-900 text-white ring-navy-900" : "bg-surface hover:bg-ink-50")}>{v === "open" ? "In force" : "Lifted"}</Link>
+          <Link key={v} href={`/app/admin/restrictions?view=${v}`} aria-current={v === view ? "page" : undefined} className={cn("rounded-md px-3 py-1.5 text-[13px] font-medium ring-1 ring-line", v === view ? "bg-navy-900 text-on-accent ring-navy-900" : "bg-surface hover:bg-ink-50")}>{v === "open" ? "In force" : "Lifted"}</Link>
         ))}
       </nav>
       <Card>

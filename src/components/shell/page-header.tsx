@@ -43,13 +43,13 @@ export function PageHeader({
   );
 }
 
-const STAT_TINTS = ["from-brand-50 to-white", "from-pink/45 to-white", "from-mint/50 to-white", "from-butter/55 to-white", "from-sky/55 to-white", "from-peach/50 to-white"];
+const STAT_TINTS = ["from-brand-50 to-surface", "from-pink/45 to-surface", "from-mint/50 to-surface", "from-butter/55 to-surface", "from-sky/55 to-surface", "from-peach/50 to-surface"];
 
 export function StatCard({ label, value, hint, trend, tint }: { label: string; value: React.ReactNode; hint?: string; trend?: { value: string; positive: boolean }; tint?: number }) {
   // A stable pastel per label so tiles in a row get different, consistent tints.
   const t = tint ?? [...label].reduce((h, c) => (h + c.charCodeAt(0)) % STAT_TINTS.length, 0);
   return (
-    <div data-slot="stat" className={`rounded-lg border border-white bg-gradient-to-br ${STAT_TINTS[t]} px-4 py-3.5 shadow-sm ring-1 ring-ink-150/70 transition-transform duration-200 hover:-translate-y-0.5`}>
+    <div data-slot="stat" className={`rounded-lg border border-glass bg-gradient-to-br ${STAT_TINTS[t]} px-4 py-3.5 shadow-sm ring-1 ring-ink-150/70 transition-transform duration-200 hover:-translate-y-0.5`}>
       <p className="text-xs font-semibold text-fg-muted">{label}</p>
       <div className="mt-1.5 flex items-baseline gap-2">
         <span className="font-display text-[26px] font-bold tabular text-fg">{value}</span>
