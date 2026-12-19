@@ -1,6 +1,6 @@
 import "server-only";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { ApiError, forbidden, notFound } from "@/lib/api/errors";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -100,6 +100,10 @@ export async function applyToJob(user: SessionUser, jobId: string, input: ApplyI
  * job scoping (recruiter → assigned & own company; consultant → open jobs) and candidate blocks.
  */
 export async function changeApplicationStatus(user: SessionUser, applicationId: string, to: ApplicationStatus, note?: string) {
+  if (user.role === "candidate" && (to === "joined" || to === "offer_declined")) {
+    // Expire a lapsed offer first, outside the transaction, so the refusal below does not roll it back.
+    await db.jobOffer.updateMany({ where: { applicationId, application: { candidateProfileId: user.candidateProfileId ?? "" }, status: "extended", expiresAt: { lt: new Date() } }, data: { status: "expired" } });
+  }
   return db.$transaction(async (tx) => {
     const isCandidate = user.role === "candidate";
     const app = await tx.application.findFirst({
@@ -120,6 +124,13 @@ export async function changeApplicationStatus(user: SessionUser, applicationId: 
         // Employers may record the joining outcome; declining is the candidate's decision.
         if (to === "offer_declined") throw forbidden("Only the candidate can decline an offer.");
       }
+    }
+
+    if (isCandidate && (to === "joined" || to === "offer_declined")) {
+      // Keep the written offer in step with the candidate's answer; an expired offer can't be accepted.
+      const offer = await tx.jobOffer.findFirst({ where: { applicationId: app.id, status: { notIn: ["draft"] } }, orderBy: { createdAt: "desc" }, select: { id: true, status: true } });
+      if (offer?.status === "expired") throw new ApiError("INVALID_TRANSITION", "This offer has expired. Contact the employer.");
+      if (offer?.status === "extended") await tx.jobOffer.update({ where: { id: offer.id }, data: { status: to === "joined" ? "accepted" : "declined", respondedAt: new Date() } });
     }
 
     if (!canTransition(app.status, to)) {
@@ -154,4 +165,16 @@ export async function changeApplicationStatus(user: SessionUser, applicationId: 
     await audit({ actor: user, action: "application.status_changed", entityType: "application", entityId: app.id, metadata: { from: app.status, to } }, tx);
     return { id: app.id, from: app.status, to };
   });
+}
+
+/**
+ * Records one pipeline move inside the caller's transaction: state machine, optimistic concurrency,
+ * history and audit. Callers check the actor's rights and scope first.
+ */
+export async function recordTransition(tx: Tx, user: SessionUser, applicationId: string, from: ApplicationStatus, to: ApplicationStatus, note?: string) {
+  if (!canTransition(from, to)) throw new ApiError("INVALID_TRANSITION", `Can't move an application from ${STATUS_LABEL[from]} to ${STATUS_LABEL[to]}.`);
+  const updated = await tx.application.updateMany({ where: { id: applicationId, status: from }, data: { status: to, statusChangedAt: new Date() } });
+  if (updated.count !== 1) throw new ApiError("CONFLICT", "This application was updated by someone else. Refresh and try again.");
+  await tx.applicationStatusHistory.create({ data: { applicationId, fromStatus: from, toStatus: to, actorId: user.id, note } });
+  await audit({ actor: user, action: "application.status_changed", entityType: "application", entityId: applicationId, metadata: { from, to } }, tx);
 }

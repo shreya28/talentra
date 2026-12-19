@@ -12,6 +12,7 @@ import { PrismaClient, Prisma } from "../src/generated/prisma/client";
 import type { ApplicationStatus, RoleCode } from "../src/generated/prisma/enums";
 import { PERMISSIONS, ROLE_PERMISSIONS, ROLE_LABELS, type Role } from "../src/lib/auth/permissions";
 import { PROFILE_SCORE_SELECT, scoreProfile } from "../src/lib/profile-score";
+import { SAMPLE_ASSESSMENTS } from "../src/lib/assessments/catalogue";
 
 if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed demo data in production.");
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
@@ -142,6 +143,14 @@ async function seedReference() {
     for (const [feature, quantity] of Object.entries(p.ent)) {
       await db.planEntitlement.upsert({ where: { subscriptionPlanId_feature: { subscriptionPlanId: plan.id, feature } }, update: { quantity }, create: { subscriptionPlanId: plan.id, feature, quantity } });
     }
+  }
+
+  // Sample assessments (matched by title; their content is refreshed on every seed).
+  for (const a of SAMPLE_ASSESSMENTS) {
+    const data = { skillArea: a.skillArea, description: a.description, durationMin: a.durationMin, maxScore: 100, questions: a.questions };
+    const existing = await db.assessment.findFirst({ where: { title: a.title }, select: { id: true } });
+    if (existing) await db.assessment.update({ where: { id: existing.id }, data });
+    else await db.assessment.create({ data: { title: a.title, ...data } });
   }
 }
 

@@ -1096,6 +1096,8 @@ model Assessment {
   skillArea   String?  @map("skill_area") @db.VarChar(100)
   maxScore    Int      @map("max_score")
   durationMin Int?     @map("duration_min")
+  description String?  @db.VarChar(500)
+  questions   Json? // [{ prompt, options[], answer }]; the answer index never leaves the server
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

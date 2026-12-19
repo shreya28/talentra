@@ -85,9 +85,9 @@ describe("apply form answers", () => {
     const { buildAnswers } = await import("@/lib/applications/answers");
     const employer = await asUser("employer@demo.talentra.test");
     const [emp, work, skill] = await Promise.all([
-      db.employmentType.findFirstOrThrow({ select: { id: true } }),
-      db.workType.findFirstOrThrow({ select: { id: true } }),
-      db.skill.findFirstOrThrow({ select: { id: true } }),
+      db.employmentType.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
+      db.workType.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
+      db.skill.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
     ]);
     const job = await createJob(
       employer,
@@ -167,8 +167,8 @@ describe("job posting", () => {
   it("creates a draft, publishes it and audits both steps", async () => {
     const employer = await asUser("employer@demo.talentra.test");
     const [emp, work, skills] = await Promise.all([
-      db.employmentType.findFirstOrThrow({ select: { id: true } }),
-      db.workType.findFirstOrThrow({ select: { id: true } }),
+      db.employmentType.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
+      db.workType.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
       db.skill.findMany({ take: 3, select: { id: true } }),
     ]);
     const input = jobUpsertSchema.parse({
