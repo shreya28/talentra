@@ -1,0 +1,46 @@
+# Sends the API (backend/ plus deploy/space/) to the private Hugging Face Space, which then
+# rebuilds itself. Runs when master changes those folders, or by hand from the Actions tab.
+#
+# Needs, in GitHub: Settings → Secrets and variables → Actions
+#   secret   HF_TOKEN  a Hugging Face access token with Write access
+#   variable HF_SPACE  the Space id, e.g. your-name/talentra-api
+name: deploy-space
+
+on:
+  push:
+    branches: [master]
+    paths: ["backend/**", "deploy/space/**", ".github/workflows/deploy-space.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.HF_SPACE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble the Space
+        run: |
+          mkdir out
+          cp -r backend/. out/
+          rm -rf out/tests out/.pytest_cache
+          cp deploy/space/Dockerfile deploy/space/start.sh deploy/space/README.md out/
+          chmod +x out/start.sh
+
+      - name: Push to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cd out
+          git init -q -b main
+          git config user.name "talentra-deploy"
+          git config user.email "deploy@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7}"
+          owner="${HF_SPACE%%/*}"
+          git push -q --force "https://${owner}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

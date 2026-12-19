@@ -45,7 +45,8 @@ def _entry() -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
             pool_size=s.db_pool_size,
             max_overflow=s.db_max_overflow,
             pool_pre_ping=True,
-            connect_args={"server_settings": {"application_name": "talentra-backend"}},
+            connect_args={"server_settings": {"application_name": "talentra-backend"},
+                          **({"ssl": "require"} if s.db_ssl == "require" else {})},
         )
         _engines[key] = (engine, async_sessionmaker(engine, expire_on_commit=False))
     return _engines[key]

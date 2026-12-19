@@ -13,7 +13,7 @@ This guide lets anyone run, change, deploy and demo Talentra using only this rep
 | Hackathon docs page | `docs/ddd/site/index.html` | A self-contained page. Open it in any browser or host it as a static file. A copy was once published on claude.ai; the repo copy is the original. |
 | Database schema | `prisma/schema.prisma`, `prisma/migrations/`, `db/` | Migrations rebuild the database from empty. |
 | Demo data | `prisma/seed.ts` | Fictional people and companies only. |
-| Secrets | **Not in git.** Your own `.env` locally, and your host's secret settings in production | `.env.example` lists every variable with placeholders. |
+| Secrets | **Not in git.** Your own `.env` locally, and each host's secret settings in production ([DEPLOY_FREE.md](DEPLOY_FREE.md) lists which goes where) | `.env.example` lists every variable with placeholders. |
 
 Accounts you should hold yourself (never share passwords in chat or commit them):
 
@@ -99,6 +99,8 @@ Without Docker locally: install PostgreSQL 16 with pgvector and Redis 7 natively
 - This Next.js version has breaking changes; read `node_modules/next/dist/docs/` before relying on older Next.js knowledge (see `AGENTS.md`).
 
 ## 6. Deploying (always on, independent of any laptop)
+
+**Free, no-card setup (Vercel + Supabase + Hugging Face):** follow [DEPLOY_FREE.md](DEPLOY_FREE.md) step by step. The rest of this section describes the general requirements for any host.
 
 Talentra is five processes. Any host that can run them works:
 

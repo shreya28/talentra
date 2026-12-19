@@ -17,6 +17,10 @@ import { SAMPLE_ASSESSMENTS } from "../src/lib/assessments/catalogue";
 if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed demo data in production.");
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
 if (!DEMO_PASSWORD || DEMO_PASSWORD.length < 10) throw new Error("Set DEMO_PASSWORD (10+ chars) in .env before seeding.");
+// Optional, for a public demo copy: the two administrator accounts get this password instead, so
+// sharing the demo password with visitors never hands out administrator access.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || undefined;
+if (ADMIN_PASSWORD && (ADMIN_PASSWORD.length < 12 || ADMIN_PASSWORD === DEMO_PASSWORD)) throw new Error("ADMIN_PASSWORD must be 12+ chars and differ from DEMO_PASSWORD.");
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -175,6 +179,7 @@ async function seedDemo() {
     return;
   }
   const passwordHash = await hash(DEMO_PASSWORD!, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+  const adminHash = ADMIN_PASSWORD ? await hash(ADMIN_PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 }) : passwordHash;
   const roles = new Map((await db.role.findMany()).map((r) => [r.code, r.id]));
   const cities = await db.city.findMany();
   const cityByName = new Map(cities.map((c) => [c.name, c.id]));
@@ -189,7 +194,7 @@ async function seedDemo() {
   const fullTime = empTypes.find((e) => e.code === "full_time")!;
 
   const mkUser = (email: string, fullName: string, role: RoleCode, createdAt = daysAgo(int(60, 200))) =>
-    db.userAccount.create({ data: { email, fullName, passwordHash, roleId: roles.get(role)!, emailVerifiedAt: createdAt, createdAt, notificationPreference: { create: {} } } });
+    db.userAccount.create({ data: { email, fullName, passwordHash: role === "admin" || role === "super_admin" ? adminHash : passwordHash, roleId: roles.get(role)!, emailVerifiedAt: createdAt, createdAt, notificationPreference: { create: {} } } });
 
   const superAdmin = await mkUser(superEmail, "Sana Rahman", "super_admin");
   await mkUser("admin@demo.talentra.test", "Ravi Shankar", "admin");
