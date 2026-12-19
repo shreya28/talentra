@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>Talentra: The Complete Guide</title>
+<style>
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Jakarta"; src: url("fonts/jakarta-latin.woff2") format("woff2"); font-weight: 200 800; }
+
+:root {
+  --navy: #0b1229; --navy-7: #1c2852; --navy-6: #2a3870;
+  --brand: #4747e2; --brand-5: #5b63f0; --brand-3: #7a86f8; --brand-1: #dfe4ff; --brand-05: #eef1ff;
+  --ink: #151a27; --ink-7: #3a4155; --ink-6: #4f576b; --ink-5: #6b7489; --ink-1: #eff1f6; --ink-05: #f7f8fb;
+  --ok: #0f7a4f; --ok-bg: #e5f6ee; --warn: #9a5b00; --warn-bg: #fff4e0; --line: #e1e5ee;
+}
+
+@page { size: A4; margin: 18mm 17mm 20mm 17mm;
+  @bottom-left { content: "Talentra · The Complete Guide"; font: 500 8pt "Inter", sans-serif; color: #6b7489; }
+  @bottom-right { content: counter(page); font: 600 8pt "Inter", sans-serif; color: #4747e2; }
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Inter", "Segoe UI", sans-serif; font-size: 10pt; line-height: 1.5; color: var(--ink); }
+h1, h2, h3, h4 { font-family: "Jakarta", "Inter", sans-serif; color: var(--navy); letter-spacing: -0.015em; margin: 0; }
+h1 { font-size: 24pt; line-height: 1.15; font-weight: 700; }
+h2 { font-size: 14pt; font-weight: 700; margin: 13pt 0 5pt; }
+h3 { font-size: 11pt; font-weight: 700; margin: 12pt 0 4pt; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 15pt; }
+li { margin-bottom: 3pt; }
+strong { font-weight: 650; color: var(--navy); }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; background: var(--ink-1); padding: 0.5pt 3pt; border-radius: 3pt; color: var(--navy-7); }
+.rupee { font-family: "Segoe UI", sans-serif; }
+
+.chapter { break-before: page; }
+.avoid { break-inside: avoid; }
+.kicker { font: 700 8pt "Inter", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); margin-bottom: 6pt; }
+.chapter-head { border-bottom: 2.5pt solid var(--brand); padding-bottom: 10pt; margin-bottom: 14pt; }
+.chapter-head .num { font: 700 30pt "Jakarta", sans-serif; color: var(--brand-1); float: right; line-height: 1; margin-top: -4pt; }
+.lead { font-size: 11.5pt; color: var(--ink-7); line-height: 1.5; margin-top: 6pt; }
+
+/* ---------- cover ---------- */
+.cover { page: cover; height: 297mm; width: 210mm; background: var(--navy); color: #fff; position: relative; overflow: hidden; padding: 30mm 22mm; }
+.cover .glow { position: absolute; right: -60mm; top: -50mm; width: 190mm; height: 190mm; border-radius: 50%; background: radial-gradient(circle, rgba(91,99,240,0.55), rgba(11,18,41,0) 65%); }
+.cover .glow2 { position: absolute; left: -50mm; bottom: -70mm; width: 170mm; height: 170mm; border-radius: 50%; background: radial-gradient(circle, rgba(122,134,248,0.30), rgba(11,18,41,0) 65%); }
+.cover .brandline { display: flex; align-items: center; gap: 10pt; position: relative; }
+.cover .brandline span { font: 700 20pt "Jakarta", sans-serif; letter-spacing: -0.02em; }
+.cover .title { position: absolute; left: 22mm; right: 22mm; top: 92mm; }
+.cover .title .kicker { color: var(--brand-3); }
+.cover h1 { color: #fff; font-size: 40pt; line-height: 1.05; letter-spacing: -0.03em; }
+.cover .sub { font-size: 13pt; color: #c9cff5; margin-top: 14pt; max-width: 135mm; line-height: 1.5; }
+.cover .chips { margin-top: 22pt; display: flex; flex-wrap: wrap; gap: 6pt; max-width: 150mm; }
+.cover .chips span { border: 0.8pt solid rgba(255,255,255,0.28); border-radius: 20pt; padding: 3pt 10pt; font-size: 8.5pt; color: #e3e6ff; }
+.cover .foot { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: #9aa3d6; border-top: 0.6pt solid rgba(255,255,255,0.18); padding-top: 9pt; }
+
+/* ---------- components ---------- */
+.callout { border-left: 3pt solid var(--brand); background: var(--brand-05); padding: 7pt 11pt; border-radius: 0 6pt 6pt 0; margin: 8pt 0 10pt; break-inside: avoid; }
+.callout.ok { border-color: var(--ok); background: var(--ok-bg); }
+.callout.warn { border-color: #d08a00; background: var(--warn-bg); }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+.callout .t { font: 700 8pt "Inter", sans-serif; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brand); margin-bottom: 3pt; }
+.callout.ok .t { color: var(--ok); } .callout.warn .t { color: var(--warn); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 6pt 0 10pt; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; margin: 6pt 0 10pt; }
+.card { border: 0.8pt solid var(--line); border-radius: 7pt; padding: 9pt 10pt; break-inside: avoid; background: #fff; }
+.card h4 { font-size: 10pt; margin-bottom: 3pt; }
+.card p, .card li { font-size: 8.8pt; color: var(--ink-7); }
+.card ul { margin-bottom: 0; padding-left: 12pt; }
+.card .ic { width: 20pt; height: 20pt; border-radius: 6pt; background: var(--brand-05); color: var(--brand); display: grid; place-items: center; font: 700 9pt "Jakarta", sans-serif; margin-bottom: 5pt; }
+.card.dark { background: var(--navy); border-color: var(--navy); }
+.card.dark h4 { color: #fff; } .card.dark p, .card.dark li { color: #c9cff5; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 8pt 0 12pt; }
+.stat { background: var(--ink-05); border-radius: 7pt; padding: 9pt 10pt; break-inside: avoid; }
+.stat b { display: block; font: 700 18pt "Jakarta", sans-serif; color: var(--brand); line-height: 1.1; }
+.stat span { font-size: 8.3pt; color: var(--ink-6); }
+
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 8.8pt; }
+thead { display: table-header-group; }
+th { text-align: left; font: 700 8pt "Inter", sans-serif; color: var(--ink-6); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1.2pt solid var(--navy); padding: 5pt 6pt; }
+td { border-bottom: 0.6pt solid var(--line); padding: 4pt 6pt; vertical-align: top; }
+tr { break-inside: avoid; }
+td:first-child { font-weight: 600; color: var(--navy); }
+
+.flow { display: flex; align-items: stretch; gap: 0; margin: 10pt 0 12pt; break-inside: avoid; }
+.flow .step { flex: 1; background: var(--brand-05); border: 0.8pt solid var(--brand-1); border-radius: 7pt; padding: 7pt 7pt; text-align: center; }
+.flow .step b { display: block; font: 700 9pt "Jakarta", sans-serif; color: var(--navy); }
+.flow .step span { font-size: 7.6pt; color: var(--ink-6); line-height: 1.35; display: block; margin-top: 2pt; }
+.flow .step span.rupee { display: inline; font-size: inherit; margin: 0; }
+.flow .arrow { width: 14pt; display: grid; place-items: center; color: var(--brand); font-weight: 700; }
+.flow .step.end { background: var(--navy); border-color: var(--navy); }
+.flow .step.end b { color: #fff; } .flow .step.end span { color: #c9cff5; }
+
+.qa { border: 0.8pt solid var(--line); border-radius: 7pt; padding: 8pt 11pt; margin-bottom: 7pt; break-inside: avoid; }
+.qa .q { font: 700 9.6pt "Jakarta", sans-serif; color: var(--navy); margin-bottom: 3pt; }
+.qa .q::before { content: "Q  "; color: var(--brand); }
+.qa p { margin: 0; font-size: 9pt; color: var(--ink-7); }
+
+.toc { columns: 2; column-gap: 14pt; margin-top: 10pt; }
+.toc div { break-inside: avoid; display: flex; gap: 8pt; padding: 6pt 0; border-bottom: 0.6pt solid var(--line); }
+.toc b { font: 700 11pt "Jakarta", sans-serif; color: var(--brand); min-width: 18pt; }
+.toc span { font-size: 9.4pt; } .toc small { display: block; color: var(--ink-5); font-size: 8pt; }
+
+.bar { display: flex; align-items: center; gap: 8pt; margin: 4pt 0; font-size: 8.8pt; }
+.bar .lbl { width: 92pt; font-weight: 600; color: var(--navy); }
+.bar .track { flex: 1; height: 11pt; background: var(--ink-1); border-radius: 6pt; overflow: hidden; }
+.bar .fill { height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-3)); border-radius: 6pt; }
+.bar .val { width: 34pt; text-align: right; font-weight: 700; color: var(--brand); }
+
+.small { font-size: 8.4pt; color: var(--ink-6); }
+.badge { display: inline-block; font: 700 7.4pt "Inter", sans-serif; padding: 1pt 6pt; border-radius: 10pt; vertical-align: 1pt; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.warn { background: var(--warn-bg); color: var(--warn); } .badge.no { background: var(--ink-1); color: var(--ink-6); }
+svg text { font-family: "Inter", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= COVER -->
+<section class="cover">
+  <div class="glow"></div><div class="glow2"></div>
+  <div class="brandline">
+    <svg width="38" height="38" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#ffffff"/><rect x="7" y="8" width="18" height="4.5" rx="2.25" fill="#0b1229"/><rect x="13.75" y="14.5" width="4.5" height="10" rx="2.25" fill="#4747e2"/><circle cx="23.5" cy="21.5" r="2.25" fill="#4747e2" opacity="0.55"/></svg>
+    <span>Talentra</span>
+  </div>
+  <div class="title">
+    <div class="kicker">The complete guide</div>
+    <h1>Recruitment and talent management, explained end to end</h1>
+    <p class="sub">What Talentra does, who it is for, every feature, how it is built and how to run it, in plain language. Written so you can understand, demo and explain the whole platform using only this document.</p>
+    <div class="chips"><span>6 user roles</span><span>Hiring pipeline</span><span>Explainable AI matching</span><span>RAG search with citations</span><span>AI agents with human approval</span><span>Privacy by design (DPDP)</span></div>
+  </div>
+  <div class="foot"><span>Edition: December 2026 · Development build</span><span>Source: github.com/shreya28/talentra (private)</span></div>
+</section>
+
+<!-- ======================================================= CONTENTS -->
+<section class="chapter">
+  <div class="kicker">Start here</div>
+  <h1>How to use this guide</h1>
+  <p class="lead">Each chapter answers one question. Read chapters 1–3 to understand the product, chapters 4–7 to understand how it is built, and chapter 10 before talking to a recruiter.</p>
+  <div class="toc">
+    <div><b>1</b><span>Talentra in one page<small>The problem, the users, the status</small></span></div>
+    <div><b>2</b><span>Who uses it<small>The six roles and what each can do</small></span></div>
+    <div><b>3</b><span>Every feature, explained<small>From job posting to joining</small></span></div>
+    <div><b>4</b><span>The AI inside Talentra<small>Matching, RAG, agents, pipelines, forecasts</small></span></div>
+    <div><b>5</b><span>How it is built<small>Architecture and technical stack</small></span></div>
+    <div><b>6</b><span>The data behind it<small>110 tables and the rules the database enforces</small></span></div>
+    <div><b>7</b><span>Security and privacy<small>Sessions, permissions, audit, DPDP</small></span></div>
+    <div><b>8</b><span>Quality and evidence<small>Tests and measured results</small></span></div>
+    <div><b>9</b><span>Running and deploying it<small>Locally, and free in the cloud</small></span></div>
+    <div><b>10</b><span>Explaining it to a recruiter<small>Pitch, demo script, questions and answers</small></span></div>
+    <div><b>11</b><span>What is not done yet<small>An honest list</small></span></div>
+    <div><b>12</b><span>Glossary<small>Every technical term in plain words</small></span></div>
+  </div>
+  <div class="callout" style="margin-top:16pt">
+    <div class="t">A note on honesty</div>
+    <p>Talentra is a <strong>development build</strong> with fictional demo data. It has no real customers, users or revenue, and this guide does not claim any. Every number in it comes from the code, the test suites or measurements on demo data. Where something is unfinished, the guide says so.</p>
+  </div>
+  <div class="callout warn">
+    <div class="t">Before sharing outside</div>
+    <p>Chapters 5–7 describe internal design choices. Check that you are free to share them before you send this guide to anyone outside your team. For external audiences, chapters 1–4 and 10 explain outcomes without internals.</p>
+  </div>
+  <div class="callout">
+    <div class="t">Keeping this guide current</div>
+    <p>The source of this PDF is <code>docs/guide/talentra-guide.html</code> in the repository. Edit it in any text editor, then run <code>docs/guide/build.ps1</code>, or open it in Chrome or Edge and print to PDF (A4, background graphics on).</p>
+  </div>
+</section>
+
+<!-- ======================================================= 1 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">01</span><div class="kicker">Chapter 1</div><h1>Talentra in one page</h1></div>
+
+  <h2>The problem</h2>
+  <p>Hiring involves many people who each see only part of the picture. Candidates send applications and rarely hear back. Employers sort through hundreds of applicants by hand. Recruiters and consultants juggle spreadsheets, and college placement cells track students in separate lists. Personal data gets copied everywhere, often without consent.</p>
+
+  <h2>What Talentra does</h2>
+  <p><strong>Talentra is one shared workspace for everyone involved in hiring</strong>: candidates, employers, recruiters, recruitment consultants, college placement officers and platform administrators. Each person sees only what their role allows. The whole journey runs in one place: posting a job, applying, shortlisting, interviewing, making an offer and recording that the person joined.</p>
+  <p>On top of that workflow sits an <strong>AI layer</strong>. It scores how well each candidate fits a job and shows why, searches resumes and jobs by meaning, prepares interview questions, suggests shortlists and forecasts hiring trends. Every AI action that changes something waits for a person's approval.</p>
+
+  <div class="stats">
+    <div class="stat"><b>6</b><span>user roles, each with its own menu and permissions</span></div>
+    <div class="stat"><b>110</b><span>database tables with rules enforced by the database itself</span></div>
+    <div class="stat"><b>327</b><span>automated tests (126 web + 201 AI backend), all passing</span></div>
+    <div class="stat"><b>6</b><span>AI agents, each needing human approval before acting</span></div>
+  </div>
+
+  <h2>Three ideas that run through everything</h2>
+  <div class="grid3">
+    <div class="card"><div class="ic">1</div><h4>Consent first</h4><p>Candidates decide who can see them, can block companies or people, and their contact details are shown only if they agree.</p></div>
+    <div class="card"><div class="ic">2</div><h4>Explainable AI</h4><p>A match score always comes with its reasons. AI never applies, rejects or sends anything by itself.</p></div>
+    <div class="card"><div class="ic">3</div><h4>Rules on the server</h4><p>Every permission is checked on the server for every request. Hiding a button is never the only protection.</p></div>
+  </div>
+
+  <h2>Where it stands</h2>
+  <p>All menu items for all six roles work end to end against a real PostgreSQL database and are covered by automated tests. It is <strong>not production-ready</strong>: payments, email and SMS delivery, password reset and a formal security review are still to do (chapter 11).</p>
+</section>
+
+<!-- ======================================================= 2 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">02</span><div class="kicker">Chapter 2</div><h1>Who uses Talentra</h1><p class="lead">Six roles, plus visitors who are not signed in. A person's role decides their menu, what they can do and which records they can see.</p></div>
+
+  <div class="grid2">
+    <div class="card"><div class="ic">C</div><h4>Candidate</h4><p>A job seeker or student.</p><ul><li>Finds and saves jobs, applies with a resume and screening answers</li><li>Tracks every application and sees the next step</li><li>Takes skill assessments; gets AI career advice</li><li>Controls privacy: visibility, blocking, contact consent</li></ul></div>
+    <div class="card"><div class="ic">E</div><h4>Employer (company)</h4><p>A hiring company and its administrators.</p><ul><li>Posts jobs with screening questions</li><li>Runs the pipeline: shortlist, interview, offer</li><li>Searches candidates; asks consultants for help</li><li>Manages team, verification and billing</li></ul></div>
+    <div class="card"><div class="ic">R</div><h4>Recruiter</h4><p>Works inside an employer on assigned jobs only.</p><ul><li>Sees only the jobs they are assigned to</li><li>Moves applicants, schedules interviews, gives feedback</li><li>Searches candidates and sends outreach</li></ul></div>
+    <div class="card"><div class="ic">K</div><h4>Consultant</h4><p>An outside recruitment agency.</p><ul><li>Sees only jobs opened to consultants</li><li>Accepts sourcing requests from employers</li><li>Submits candidates who agreed to be contacted</li></ul></div>
+    <div class="card"><div class="ic">P</div><h4>Placement officer</h4><p>Runs a college's placement cell.</p><ul><li>Sees students who linked their profile to the college</li><li>Tracks who is applying and who is placed</li><li>Recommends jobs to chosen students</li></ul></div>
+    <div class="card"><div class="ic">A</div><h4>Platform administrator</h4><p>Runs the Talentra platform itself.</p><ul><li>Manages users, organisations and verification</li><li>Audit trail, data pipelines, AI operations</li><li>Reference data and account restrictions</li><li>Super administrators also manage plans and billing</li></ul></div>
+  </div>
+
+  <div class="callout">
+    <div class="t">How visibility works</div>
+    <p>If a person tries to open a record outside their role's scope, for example another company's applicant, Talentra answers <strong>"not found"</strong> rather than "forbidden". That way it does not even reveal that the record exists. Every such attempt is recorded in the audit trail.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 3 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">03</span><div class="kicker">Chapter 3</div><h1>Every feature, explained</h1><p class="lead">Follow one hire from start to finish, then look at the supporting features around it.</p></div>
+
+  <h2>The hiring journey</h2>
+  <div class="flow">
+    <div class="step"><b>Post</b><span>Employer publishes a job with skills and questions</span></div><div class="arrow">›</div>
+    <div class="step"><b>Apply</b><span>Candidate answers questions, picks a resume</span></div><div class="arrow">›</div>
+    <div class="step"><b>Shortlist</b><span>Pipeline board, with AI match scores</span></div><div class="arrow">›</div>
+    <div class="step"><b>Interview</b><span>Scheduled, then structured feedback</span></div><div class="arrow">›</div>
+    <div class="step"><b>Offer</b><span>Salary in <span class="rupee">₹</span>, joining date, expiry</span></div><div class="arrow">›</div>
+    <div class="step end"><b>Joined</b><span>Recorded; counts towards placements</span></div>
+  </div>
+  <p>Every move is a <strong>state change</strong>: an application can only move along allowed paths, for example "interview" to "offered", never "applied" straight to "joined". Each change is saved in a history, the right people are notified, and it is written to the audit trail.</p>
+
+  <h3>1. Jobs</h3>
+  <p>Employers create a job as a draft, add required skills, experience, location, work type (office, hybrid, remote) and <strong>screening questions</strong> (yes/no, number, single or multiple choice, short text). They publish it when ready and close it when filled. A job can be <strong>opened to consultants</strong> so outside agencies can help.</p>
+
+  <h3>2. Applying</h3>
+  <p>Candidates browse and filter open jobs, save favourites and apply. The server checks every answer against the question type, refuses duplicates and refuses a resume that isn't the candidate's own.</p>
+
+  <h3>3. The pipeline board</h3>
+  <p>Employers and recruiters see each job's applicants as cards in columns (applied, shortlisted, interview, offered, joined, and so on). From a card's menu they can shortlist or reject, schedule an interview or make an offer. Each card shows the AI match score with its reasons (chapter 4).</p>
+
+  <h3>4. Interviews</h3>
+  <ul>
+    <li>Only for shortlisted or interview-stage applicants, never at a time in the past.</li>
+    <li>In person (an address is required), video (a link) or phone. The interviewer must belong to the hiring side.</li>
+    <li>Later the interviewer marks it done or no-show, or reschedules or cancels it. The candidate is told each time.</li>
+    <li><strong>Feedback</strong> is a rating from 1 to 5, a recommendation, strengths and concerns. It can only be given after the interview starts, and each interviewer gives it once.</li>
+  </ul>
+
+  <h3>5. Offers</h3>
+  <ul>
+    <li>Made only at the interview stage, and only one open offer per application.</li>
+    <li>Holds a title, a salary in rupees (shown in Indian grouping, e.g. <span class="rupee">₹</span>16,00,000), a joining date and an answer-by date.</li>
+    <li>The candidate accepts or declines from their Applications page. An expired offer can't be accepted.</li>
+    <li>The employer can withdraw an offer, which closes the application. The salary is never written into the audit log.</li>
+  </ul>
+
+  <h3>6. Candidate search, profiles and downloads</h3>
+  <p>Hiring teams search candidates by keywords, city, skill, years of experience and "open to work". Results respect each candidate's visibility and blocks. Opening a profile records a <strong>profile view</strong>, which the candidate can see as a count. Contact details appear only if the candidate allowed it. A <strong>profile download</strong> (a printable profile) also needs that consent; it is charged once per company per 30 days, and the candidate is told.</p>
+
+  <h3>7. Sourcing requests (working with consultants)</h3>
+  <p>An employer asks a consultant to find candidates for a job opened to consultants. The consultant accepts or declines (with a reason), submits candidates and marks the request complete. Only candidates who are visible to consultants, allow contact and haven't blocked the company can be submitted. Each submission becomes an application marked "sourced by consultant".</p>
+
+  <h3>8. Outreach</h3>
+  <p>Hiring teams send a message to up to 100 chosen candidates at once. Only candidates who allow contact receive it. The others are skipped and counted. Messages arrive as in-app notifications; email and SMS are not connected yet.</p>
+
+  <h3>9. Placement cell (students)</h3>
+  <p>A student links their own profile to their college from <em>My profile</em>. This is their consent to share it with the placement officers. The officer then sees their students, filters by graduation year and placement status, sees the placement rate, recommends a job to selected students and can remove a student linked by mistake. The student can unlink at any time.</p>
+
+  <h3>10. Assessments</h3>
+  <p>Short timed tests, for example SQL, JavaScript and Workplace English. The questions reach the browser <strong>without the answers</strong>, the score is worked out on the server, the time limit is enforced by a signed start time, and each test can be taken once every 30 days. The latest score shows on the profile that hiring teams see.</p>
+
+  <h3>11. Candidate profile and privacy</h3>
+  <ul>
+    <li>A profile with skills, experience, education, languages and a <strong>profile-strength score</strong>. The score is always calculated from saved data, never trusted from the browser.</li>
+    <li>Resumes are uploaded as PDF or Word, read automatically, and their skills suggested.</li>
+    <li>Visibility can be public, employers only or hidden. Candidates can block a company or a person, and choose whether contact details are shown.</li>
+  </ul>
+
+  <h3>12. Organisations, teams and billing</h3>
+  <ul>
+    <li>Companies, consultancies and colleges have a profile with GSTIN/CIN, offices and a verification request.</li>
+    <li>Team members join by invitation and are assigned roles; recruiters are assigned to jobs.</li>
+    <li>Billing covers plans, licences and seats, and a rupee wallet whose ledger can't be edited, only added to.</li>
+    <li>Online payment isn't connected yet. Payments are recorded by hand.</li>
+  </ul>
+
+  <h3>13. Administration and governance</h3>
+  <table>
+    <thead><tr><th>Screen</th><th>What it is for</th></tr></thead>
+    <tbody>
+      <tr><td>Users</td><td>Find any account; suspend (signs them out everywhere) or reactivate. Only super administrators can change an administrator.</td></tr>
+      <tr><td>Organisations</td><td>Review verification requests and decide them.</td></tr>
+      <tr><td>Audit trail</td><td>Every sensitive action: who, what, when, and whether it was allowed. It can't be edited.</td></tr>
+      <tr><td>Data pipelines</td><td>Health of the jobs that copy data into the analytics warehouse, and data-quality issues to review.</td></tr>
+      <tr><td>AI operations</td><td>AI provider health, worker status, usage and cost, request history (metadata only, never text).</td></tr>
+      <tr><td>Reference data</td><td>The lists people pick from: skills, cities, qualifications, industries, job roles. Entries are switched off, never deleted.</td></tr>
+      <tr><td>Restrictions</td><td>Restrict a person (suspends the account) or an organisation (hides its jobs). Restrictions can be lifted, and every change is audited.</td></tr>
+      <tr><td>Hackathon database</td><td>A read-only explorer for the separate large-scale database design (chapter 6).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>14. Notifications</h3>
+  <p>Every important event creates an in-app notification for the right people: a new application, a status change, an interview, an offer, an outreach message, a placement recommendation, a restriction. Each person sets their own notification preferences.</p>
+</section>
+
+<!-- ======================================================= 4 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">04</span><div class="kicker">Chapter 4</div><h1>The AI inside Talentra</h1><p class="lead">Five AI capabilities. One rule covers all of them: AI advises, people decide.</p></div>
+
+  <h2>4.1 Explainable matching</h2>
+  <p>For every application, Talentra calculates a <strong>match score from 0 to 100</strong> and shows the reasons behind it. The score adds up five parts, each with a fixed weight:</p>
+  <div class="avoid" style="margin:6pt 0 10pt">
+    <div class="bar"><span class="lbl">Skills</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="val">40%</span></div>
+    <div class="bar"><span class="lbl">Meaning (semantic)</span><span class="track"><span class="fill" style="width:62.5%;display:block"></span></span><span class="val">25%</span></div>
+    <div class="bar"><span class="lbl">Experience</span><span class="track"><span class="fill" style="width:50%;display:block"></span></span><span class="val">20%</span></div>
+    <div class="bar"><span class="lbl">Qualification</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><span class="val">10%</span></div>
+    <div class="bar"><span class="lbl">Location</span><span class="track"><span class="fill" style="width:12.5%;display:block"></span></span><span class="val">5%</span></div>
+  </div>
+  <ul>
+    <li><strong>Skills:</strong> required skills count double, optional skills once.</li>
+    <li><strong>Meaning:</strong> how close the profile's text is to the job's, measured with embeddings (see the glossary).</li>
+    <li><strong>Missing facts are neutral:</strong> if a candidate hasn't stated something, such as their city, that part is set aside and the weights are rescaled. They are not penalised for it.</li>
+    <li><strong>Fairness:</strong> the scorer never reads gender, date of birth, name, email, phone or institution. Tests check that changing those leaves the score unchanged. A bias monitor groups outcomes so administrators can spot skew.</li>
+    <li><strong>Efficient:</strong> a score is recalculated only when its inputs change. On demo data, all 375 applications were scored (range 14–80, average 43).</li>
+  </ul>
+
+  <h2>4.2 RAG: search and answers with sources</h2>
+  <p><strong>RAG</strong> (retrieval-augmented generation) means: first <em>find</em> the relevant passages, then <em>answer</em> only from them, quoting the sources. Talentra applies it to resumes, candidate profiles and jobs.</p>
+  <div class="flow">
+    <div class="step"><b>Read</b><span>PDF and Word parsed into text</span></div><div class="arrow">›</div>
+    <div class="step"><b>Clean</b><span>Names, contact details and institutions removed</span></div><div class="arrow">›</div>
+    <div class="step"><b>Split</b><span>Into short passages</span></div><div class="arrow">›</div>
+    <div class="step"><b>Embed</b><span>Each passage becomes a vector, computed locally</span></div><div class="arrow">›</div>
+    <div class="step"><b>Search</b><span>Keyword and vector search combined, then re-ranked</span></div><div class="arrow">›</div>
+    <div class="step end"><b>Answer</b><span>Only from what was found, with citations</span></div>
+  </div>
+  <ul>
+    <li><strong>Hybrid search:</strong> keyword search (good for exact terms like "Kubernetes") and vector search (good for meaning, like "people who lead teams") run together, and the results are merged. A second small model then re-orders the top results.</li>
+    <li><strong>Permission filtering inside the database:</strong> a person can only ever retrieve passages they are allowed to see, and blocks are respected. The filter runs before ranking, so restricted text never enters the results.</li>
+    <li><strong>Runs locally:</strong> both models run inside Talentra's own API, so no document text leaves the system to be searched.</li>
+    <li><strong>Measured:</strong> on a fictional test set of 14 documents and 16 questions, the full method found every relevant document in the top 5, with precision of 0.94. Vector search alone scored 0.88.</li>
+    <li><strong>Kept up to date:</strong> a scheduled job re-indexes new and changed profiles and jobs.</li>
+    <li><strong>Not yet live:</strong> written answers from a language model need an AI provider key. Without one, Talentra runs in <em>development mode</em> and returns the sources it found without a written answer.</li>
+  </ul>
+
+  <h2>4.3 AI agents with human approval</h2>
+  <p>An <strong>agent</strong> is an AI helper that carries out a multi-step task using Talentra's own tools. Each one has hard limits on steps, time and tokens. Anything that would change data waits for a person's approval. Talentra has six:</p>
+  <table>
+    <thead><tr><th>Agent</th><th>For</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Career</td><td>Candidates</td><td>Finds jobs close to the profile, scores each, and names the skills that would most improve their matches. Advice only.</td></tr>
+      <tr><td>Recruitment</td><td>Employers, recruiters</td><td>Analyses a job, ranks applicants with evidence and proposes a shortlist. Nothing moves until approved.</td></tr>
+      <tr><td>Sourcing</td><td>Employers, consultants</td><td>Finds open-to-work candidates who haven't applied and drafts outreach. Sending needs approval.</td></tr>
+      <tr><td>Interview</td><td>Hiring teams</td><td>Prepares questions from the job's requirements and summarises interviewers' feedback.</td></tr>
+      <tr><td>Workforce</td><td>Employers, admins</td><td>Explains the hiring funnel, skill demand against supply, and forecasts. Read-only.</td></tr>
+      <tr><td>Platform operations</td><td>Administrators</td><td>A health check over audit, sign-ins, indexing, scoring and AI usage, with simple anomaly rules. Read-only.</td></tr>
+    </tbody>
+  </table>
+  <p>Agents stream their progress live to the screen. A run can be cancelled, approvals expire, and only the requester or a platform administrator can approve.</p>
+
+  <h2>4.4 Data pipelines and the analytics warehouse</h2>
+  <p>Eleven scheduled pipelines copy activity (applications, hires, interviews and more) into a separate <strong>analytics warehouse</strong> with no personal identifiers. Each record is checked against data-quality rules first: bad records are kept out and flagged for review. Pipelines only read what changed since the last run.</p>
+
+  <h2>4.5 Workforce intelligence and forecasting</h2>
+  <p>Dashboards show the hiring funnel, time to hire and which skills are in demand against how many candidates have them. Forecasts use proper statistics (confidence ranges, and suppression of very small numbers). When there isn't enough history, Talentra says <em>"Not enough history"</em> instead of guessing. On the demo data it does exactly that.</p>
+
+  <div class="callout ok">
+    <div class="t">AI providers and personal data</div>
+    <p>Talentra can use Google Gemini, xAI Grok or OpenAI for written answers. A setting, <code>AI_ALLOW_PERSONAL_DATA_TO_PROVIDERS</code>, is <strong>off</strong> by default, so no candidate's personal data is sent to an outside AI provider. It stays off until consent wording and provider terms are settled under India's DPDP Act, 2023. AI usage and cost are recorded for every request, with a daily token budget per user.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 5 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">05</span><div class="kicker">Chapter 5</div><h1>How Talentra is built</h1><p class="lead">Two applications sharing one database: a web application people use, and an AI service that does the heavy lifting.</p></div>
+
+  <h2>The architecture in one picture</h2>
+  <div class="avoid" style="margin:6pt 0 12pt">
+  <svg viewBox="0 0 640 300" width="100%">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4747e2"/></marker></defs>
+    <rect x="10" y="115" width="105" height="70" rx="10" fill="#eef1ff" stroke="#dfe4ff"/>
+    <text x="62" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#0b1229">Browser</text>
+    <text x="62" y="162" text-anchor="middle" font-size="9" fill="#4f576b">Any device</text>
+    <rect x="160" y="95" width="160" height="110" rx="10" fill="#0b1229"/>
+    <text x="240" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">Web application</text>
+    <text x="240" y="143" text-anchor="middle" font-size="9" fill="#c9cff5">Next.js · React · TypeScript</text>
+    <text x="240" y="163" text-anchor="middle" font-size="9" fill="#c9cff5">Pages, sign-in, permissions,</text>
+    <text x="240" y="176" text-anchor="middle" font-size="9" fill="#c9cff5">jobs, pipeline, offers, billing</text>
+    <rect x="365" y="20" width="160" height="110" rx="10" fill="#2a3870"/>
+    <text x="445" y="50" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">AI service</text>
+    <text x="445" y="68" text-anchor="middle" font-size="9" fill="#c9cff5">Python · FastAPI</text>
+    <text x="445" y="88" text-anchor="middle" font-size="9" fill="#c9cff5">Resumes, RAG, matching,</text>
+    <text x="445" y="101" text-anchor="middle" font-size="9" fill="#c9cff5">agents, forecasts</text>
+    <rect x="365" y="170" width="160" height="110" rx="10" fill="#eef1ff" stroke="#dfe4ff"/>
+    <text x="445" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b1229">PostgreSQL</text>
+    <text x="445" y="218" text-anchor="middle" font-size="9" fill="#4f576b">One shared database</text>
+    <text x="445" y="238" text-anchor="middle" font-size="9" fill="#4f576b">+ pgvector for AI search</text>
+    <text x="445" y="251" text-anchor="middle" font-size="9" fill="#4f576b">+ analytics warehouse</text>
+    <rect x="555" y="20" width="78" height="48" rx="9" fill="#fff" stroke="#e1e5ee"/>
+    <text x="594" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0b1229">Redis</text>
+    <text x="594" y="56" text-anchor="middle" font-size="8.5" fill="#6b7489">job queue</text>
+    <rect x="555" y="82" width="78" height="48" rx="9" fill="#fff" stroke="#e1e5ee"/>
+    <text x="594" y="103" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0b1229">Worker</text>
+    <text x="594" y="118" text-anchor="middle" font-size="8.5" fill="#6b7489">Celery, background</text>
+    <line x1="115" y1="150" x2="157" y2="150" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="320" y1="125" x2="362" y2="90" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="318" y="98" font-size="8.5" fill="#4747e2">/api/v1</text>
+    <line x1="320" y1="175" x2="362" y2="215" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="445" y1="130" x2="445" y2="167" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="525" y1="44" x2="552" y2="44" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="594" y1="68" x2="594" y2="80" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M594 130 Q594 225 528 225" fill="none" stroke="#4747e2" stroke-width="2" marker-end="url(#a)"/>
+  </svg>
+  </div>
+  <ul>
+    <li><strong>The browser only talks to the web application.</strong> Requests for AI features (addresses starting <code>/api/v1</code>) are passed on to the AI service behind the scenes, so the sign-in cookie works for both.</li>
+    <li><strong>Both applications share one database</strong>, and both check the same sign-in session and the same permission rules. Tests check that the web app and the AI service enforce identical permission rules.</li>
+    <li><strong>Slow work runs in the background.</strong> Reading resumes, computing embeddings, scoring matches, running pipelines and agents all go to a job queue (Redis). A worker process picks them up, so pages stay fast.</li>
+  </ul>
+
+  <h2>The technical stack, and why each piece</h2>
+  <table>
+    <thead><tr><th style="width:24%">Technology</th><th style="width:36%">What it does here</th><th>Why it was chosen</th></tr></thead>
+    <tbody>
+      <tr><td>Next.js 16 + React 19</td><td>All pages and most of the server logic (jobs, applications, pipeline, offers, billing)</td><td>One codebase for screens and server; fast pages rendered on the server</td></tr>
+      <tr><td>TypeScript</td><td>The language of the web app</td><td>Catches mistakes before the code runs</td></tr>
+      <tr><td>Tailwind CSS 4, Radix UI</td><td>Styling and accessible building blocks (menus, dialogs)</td><td>Consistent design; keyboard and screen-reader friendly</td></tr>
+      <tr><td>Zod, React Hook Form</td><td>Checks every input, on the form and again on the server</td><td>One definition of "valid" in both places</td></tr>
+      <tr><td>Prisma 7</td><td>How the web app reads and writes the database</td><td>Type-safe queries and versioned schema changes (migrations)</td></tr>
+      <tr><td>PostgreSQL 16</td><td>The single database for everything</td><td>Reliable; enforces data rules itself; supports AI search</td></tr>
+      <tr><td>pgvector, pg_trgm</td><td>Vector search for AI, and fuzzy text search</td><td>AI search inside the same database, with no separate vector store</td></tr>
+      <tr><td>Python + FastAPI</td><td>The AI service: resumes, RAG, matching, agents, forecasts</td><td>Python has the best AI libraries; FastAPI is fast and self-documenting</td></tr>
+      <tr><td>SQLAlchemy, asyncpg</td><td>How the AI service talks to the database</td><td>Handles many requests at once</td></tr>
+      <tr><td>Sentence-Transformers, PyTorch</td><td>Local models for embeddings and re-ranking</td><td>Run inside Talentra: free, private, no outside calls</td></tr>
+      <tr><td>Celery + Redis</td><td>Background job queue and worker</td><td>Keeps slow tasks off the page; retries and schedules</td></tr>
+      <tr><td>Gemini, Grok, OpenAI</td><td>Optional language models for written answers</td><td>Swappable through one adapter; off by default</td></tr>
+      <tr><td>argon2</td><td>Password hashing</td><td>The current recommended standard</td></tr>
+      <tr><td>Vitest, pytest</td><td>Automated tests for the web app and the AI service</td><td>Every rule has a test that proves it</td></tr>
+      <tr><td>Docker</td><td>Runs the database, Redis, AI service and worker the same way on any machine</td><td>One command to start everything locally</td></tr>
+    </tbody>
+  </table>
+
+  <h2>How the code is organised</h2>
+  <table>
+    <thead><tr><th style="width:30%">Folder</th><th>What lives there</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/app</code></td><td>Every page (42) and web API route (68)</td></tr>
+      <tr><td><code>src/server</code></td><td>Business rules, one file per area: applications, interviews, offers, sourcing, students, assessments…</td></tr>
+      <tr><td><code>src/lib/auth</code></td><td>Sessions, passwords, permissions (who may do what) and policies (which records they may see)</td></tr>
+      <tr><td><code>backend/app</code></td><td>The AI service: <code>rag</code>, <code>matching</code>, <code>agents</code>, <code>data_engineering</code>, <code>workforce</code>, <code>ai</code> (57 endpoints)</td></tr>
+      <tr><td><code>prisma</code></td><td>The database schema, migrations and demo data</td></tr>
+      <tr><td><code>tests</code>, <code>backend/tests</code></td><td>The automated tests</td></tr>
+      <tr><td><code>docs</code></td><td>Architecture, data model, roadmap, handover and deployment guides</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================================================= 6 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">06</span><div class="kicker">Chapter 6</div><h1>The data behind Talentra</h1><p class="lead">110 tables, organised by area. The most important rules are enforced by the database itself, so no bug in the application can break them.</p></div>
+
+  <div class="grid3">
+    <div class="card"><h4>People and access</h4><p>Accounts, roles, permissions, sessions, sign-in events, consents</p></div>
+    <div class="card"><h4>Organisations</h4><p>Companies, consultancies, colleges, offices, members, invitations, verification</p></div>
+    <div class="card"><h4>Candidates</h4><p>Profiles, skills, experience, education, languages, resumes, blocks, views</p></div>
+    <div class="card"><h4>Jobs and hiring</h4><p>Jobs, questions, applications, status history, interviews, feedback, offers</p></div>
+    <div class="card"><h4>Sourcing and outreach</h4><p>Sourcing requests, shortlists, outreach batches and recipients</p></div>
+    <div class="card"><h4>Billing</h4><p>Plans, subscriptions, licences, seats, wallet and its ledger</p></div>
+    <div class="card"><h4>AI</h4><p>Documents, passages and vectors, match scores, agent runs, approvals, usage</p></div>
+    <div class="card"><h4>Analytics</h4><p>Warehouse facts, pipeline runs, data-quality issues</p></div>
+    <div class="card"><h4>Reference data</h4><p>Countries, states, cities, skills, qualifications, industries, job roles</p></div>
+  </div>
+
+  <h2>Rules the database enforces</h2>
+  <ul>
+    <li><strong>Checks:</strong> for example, a salary is positive and an assessment score never exceeds its maximum.</li>
+    <li><strong>Exactly-one rules:</strong> for example, a restriction targets either a person or an organisation, never both.</li>
+    <li><strong>Unique rules:</strong> one application per candidate per job, and one headquarters per organisation.</li>
+    <li><strong>Append-only tables:</strong> the audit log and the wallet ledger can't be edited or deleted, by anyone. A database trigger refuses it.</li>
+    <li><strong>Money</strong> is stored as an exact decimal with a currency code, never as a floating-point number.</li>
+  </ul>
+
+  <h2>The hackathon database</h2>
+  <p>Alongside the app's own database, a separate <strong>large-scale database design</strong> was built step by step: schema, business rules, security, golden test data and performance measurements. It was then generated and measured at full laptop scale (about 14 GB). Talentra includes a read-only explorer for it in the admin area. The design documents, decisions and measured results are in <code>docs/ddd/</code>.</p>
+
+  <h2>Demo data</h2>
+  <p>The demo world is entirely fictional: about 120 candidate profiles, 6 companies, a college, 42 jobs and 375 applications. Every demo email ends in <code>.test</code>, a domain reserved so it can never reach a real inbox.</p>
+</section>
+
+<!-- ======================================================= 7 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">07</span><div class="kicker">Chapter 7</div><h1>Security and privacy</h1><p class="lead">Built in from the start, not added at the end.</p></div>
+
+  <table>
+    <thead><tr><th style="width:24%">Area</th><th>How Talentra handles it</th></tr></thead>
+    <tbody>
+      <tr><td>Passwords</td><td>Hashed with argon2id and never stored as text. Five failed attempts lock the account for 15 minutes. Error messages are the same whether or not the account exists.</td></tr>
+      <tr><td>Sessions</td><td>A random 256-bit token in a secure, HttpOnly cookie. The database stores only its hash. Suspending a user ends all their sessions at once.</td></tr>
+      <tr><td>Permissions</td><td>Two layers on the server for every request: <em>can this role do this?</em> (permissions) and <em>can this person see this record?</em> (row-level policies). Out-of-scope records return "not found".</td></tr>
+      <tr><td>Forged requests (CSRF)</td><td>Every request that changes something must come from Talentra's own address.</td></tr>
+      <tr><td>Audit trail</td><td>Sensitive actions, including refused ones, are recorded and can't be edited. Secret-looking values are removed automatically, and salaries and messages are left out.</td></tr>
+      <tr><td>Uploads</td><td>The file type is checked from its contents, not its name, with a 5 MB limit. Files are stored under keys that can't point outside storage.</td></tr>
+      <tr><td>Secrets</td><td>Never in the code. They come from environment settings; an example file lists them with placeholders.</td></tr>
+      <tr><td>Rate limits</td><td>Busy actions (sign-in, outreach, downloads) are limited per person.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Privacy under India's DPDP Act, 2023</h2>
+  <ul>
+    <li><strong>Minimum data:</strong> each feature uses only the personal data it needs. The analytics warehouse holds none.</li>
+    <li><strong>Consent:</strong> visibility, contact sharing, placement-cell linking and outreach all depend on the candidate's own choices, and can be changed at any time.</li>
+    <li><strong>No surprise sharing:</strong> profile downloads and placement-cell links notify the candidate.</li>
+    <li><strong>AI:</strong> personal data is not sent to outside AI providers. Text is cleaned of contact details before it is indexed.</li>
+    <li><strong>Demo and tests use fictional data only.</strong></li>
+  </ul>
+</section>
+
+<!-- ======================================================= 8 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">08</span><div class="kicker">Chapter 8</div><h1>Quality and evidence</h1><p class="lead">Each rule in this guide has an automated test that proves it. These are the measured results.</p></div>
+  <div class="stats">
+    <div class="stat"><b>126</b><span>web tests in 15 files (Vitest), all passing</span></div>
+    <div class="stat"><b>201</b><span>AI-service tests (pytest), all passing</span></div>
+    <div class="stat"><b>0</b><span>type errors and lint errors</span></div>
+    <div class="stat"><b>0.94</b><span>RAG precision at top-5 on the fictional test set</span></div>
+  </div>
+  <h2>What the tests prove (examples)</h2>
+  <ul>
+    <li>Another company's employer gets "not found" for your applicant. A candidate can't use the employer screens.</li>
+    <li>Two people taking the last licence seat at the same moment: exactly one succeeds.</li>
+    <li>Three simultaneous wallet debits never take the balance below zero.</li>
+    <li>An expired offer can't be accepted. A replayed or forged assessment attempt is refused.</li>
+    <li>Changing a candidate's gender, date of birth or institution leaves their match score unchanged.</li>
+    <li>A consultant can't submit a candidate who blocked the company or didn't allow contact.</li>
+    <li>Restricting an organisation hides its jobs; lifting the restriction brings them back.</li>
+  </ul>
+  <h2>Measured on demo data</h2>
+  <table>
+    <thead><tr><th>Measure</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>RAG search quality (top 5)</td><td>Recall 1.00 for vector, hybrid and hybrid + re-rank. Precision 0.88 (vector), 0.91 (hybrid), 0.94 (hybrid + re-rank).</td></tr>
+      <tr><td>Search speed</td><td>About 1.3 seconds per search, end to end, on a laptop</td></tr>
+      <tr><td>Match scoring</td><td>All 375 demo applications scored; scores from 14 to 80, average 43</td></tr>
+      <tr><td>Indexing</td><td>120 profiles (466 passages) and 42 jobs (168 passages) indexed automatically</td></tr>
+      <tr><td>Pipelines</td><td>All 11 loaded and reconciled with their sources</td></tr>
+    </tbody>
+  </table>
+  <p class="small">These are development measurements on fictional data, not production benchmarks.</p>
+</section>
+
+<!-- ======================================================= 9 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">09</span><div class="kicker">Chapter 9</div><h1>Running and deploying Talentra</h1><p class="lead">Everything needed lives in the GitHub repository. Nothing depends on one laptop or one account.</p></div>
+
+  <h2>Where everything is</h2>
+  <table>
+    <tbody>
+      <tr><td style="width:28%">Code</td><td>GitHub: <code>shreya28/talentra</code> (private). The <code>master</code> branch is the source of truth.</td></tr>
+      <tr><td>Handover guide</td><td><code>docs/HANDOVER.md</code>: ownership, features, running, changing</td></tr>
+      <tr><td>Deployment guide</td><td><code>docs/DEPLOY_FREE.md</code>: step-by-step free hosting</td></tr>
+      <tr><td>This guide</td><td><code>docs/guide/</code>: the PDF and its source, which you can edit and rebuild</td></tr>
+      <tr><td>Secrets</td><td>Only in your own <code>.env</code> file and in each host's settings. Never in git.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Run it on any computer</h2>
+  <ol>
+    <li>Install Node.js 24, Git and Docker Desktop.</li>
+    <li><code>git clone</code> the repository, then copy <code>.env.example</code> to <code>.env</code> and fill in your own secrets.</li>
+    <li><code>npm install</code>, then <code>docker compose up -d</code> (starts the database, Redis, AI service and worker).</li>
+    <li><code>npm run db:migrate</code> and <code>npm run db:seed</code> (builds the database and loads the demo world).</li>
+    <li><code>npm run dev</code>, then open <code>http://localhost:3000</code> and sign in with a demo account.</li>
+  </ol>
+
+  <h2>Free, always-on hosting (no card)</h2>
+  <div class="grid2">
+    <div class="card"><h4>Vercel</h4><p>The website. Rebuilds automatically from GitHub on every change.</p></div>
+    <div class="card"><h4>Supabase</h4><p>The database and uploaded files (stored safely, so restarts lose nothing).</p></div>
+    <div class="card"><h4>Hugging Face Space (private)</h4><p>The AI service, worker and Redis in one container. Updated automatically from GitHub.</p></div>
+    <div class="card"><h4>GitHub Actions</h4><p>Visits the AI service every 12 hours so nothing goes to sleep.</p></div>
+  </div>
+  <p>The step-by-step instructions, including which secret goes where, are in <code>docs/DEPLOY_FREE.md</code>. On a public copy, the administrator accounts get a separate password that only the owner knows.</p>
+
+  <h2>Making a change safely</h2>
+  <ol>
+    <li>Create a branch, make the change, and run <code>npm run typecheck</code>, <code>npm run lint</code>, <code>npm test</code> and <code>npm run test:backend</code>.</li>
+    <li>For database changes, create a migration, <strong>read the SQL it generates</strong>, and remove any lines that would drop the hand-made search indexes.</li>
+    <li>Open a pull request and merge it into <code>master</code>. The hosts redeploy by themselves.</li>
+  </ol>
+</section>
+
+<!-- ======================================================= 10 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">10</span><div class="kicker">Chapter 10</div><h1>Explaining Talentra to a recruiter</h1><p class="lead">A short pitch, a demo route and answers to the questions you are likely to get.</p></div>
+
+  <div class="card dark avoid" style="margin-bottom:12pt">
+    <h4>The 30-second pitch</h4>
+    <p>"Talentra is a recruitment platform that puts candidates, employers, recruiters, consultants and college placement cells in one workspace, from job posting to joining. I built it with a Next.js web app and a Python AI service on one PostgreSQL database. The AI scores every applicant with reasons you can see, searches resumes by meaning with permission-aware RAG, and runs agents that only act after a person approves. Privacy is built in: candidates control who sees them, and every rule is checked on the server and proven by over 300 automated tests."</p>
+  </div>
+
+  <h2>A 5-minute demo route</h2>
+  <ol>
+    <li><strong>Candidate:</strong> browse jobs → apply with screening answers → show Applications with the next step and an offer in <span class="rupee">₹</span>.</li>
+    <li><strong>Privacy:</strong> Privacy &amp; blocking. Hide from a company and show that its search no longer finds you.</li>
+    <li><strong>Employer:</strong> Pipeline board → a card's match score and its reasons → schedule an interview → make an offer.</li>
+    <li><strong>AI:</strong> AI Intelligence → run the recruitment agent → show it proposing a shortlist and waiting for approval.</li>
+    <li><strong>Placement officer:</strong> Students → placement rate → recommend a job.</li>
+    <li><strong>Admin:</strong> Audit trail (every action recorded) → AI operations → Restrictions.</li>
+  </ol>
+
+  <h2>Likely questions</h2>
+  <div class="qa"><div class="q">What did you build yourself?</div><p>Answer for yourself: describe the parts you designed, wrote and tested, and how. The commit history on GitHub shows the work in order.</p></div>
+  <div class="qa"><div class="q">Why two applications instead of one?</div><p>The web app is best in TypeScript and Next.js, while the AI work needs Python's libraries. They share one database and one sign-in, and tests check that both enforce the same permissions.</p></div>
+  <div class="qa"><div class="q">How do you stop the AI from being biased?</div><p>The scorer never reads gender, date of birth, name, contact details or institution. Tests prove that changing those doesn't change the score. Every score shows its reasons, and a bias monitor groups outcomes for administrators.</p></div>
+  <div class="qa"><div class="q">What is RAG and why use it?</div><p>Retrieval-augmented generation: find the relevant passages first, then answer only from them, with citations. Answers stay grounded in real documents, and the permission filter runs in the database before ranking, so nobody can retrieve text they aren't allowed to see.</p></div>
+  <div class="qa"><div class="q">Why hybrid search?</div><p>Keyword search is good at exact terms and vector search is good at meaning. Combined and re-ranked, precision on the test set rose from 0.88 (vector only) to 0.94.</p></div>
+  <div class="qa"><div class="q">Can the AI do things on its own?</div><p>No. Agents propose and a person approves. Approvals expire, and only the requester or an administrator can approve.</p></div>
+  <div class="qa"><div class="q">How is personal data protected?</div><p>Consent controls on visibility, contact and linking; minimum data; no personal data sent to outside AI providers; an audit trail that can't be edited; hashed passwords and sessions. It follows India's DPDP Act, 2023.</p></div>
+  <div class="qa"><div class="q">How do you know it works?</div><p>327 automated tests, all passing, plus measured search quality. Every business rule has a test: two people can't both take the last seat, a wallet can't go below zero, and so on.</p></div>
+  <div class="qa"><div class="q">Is it in production?</div><p>No. It's a complete development build with fictional data. Payments, email and SMS, and password reset are the main gaps before production.</p></div>
+  <div class="qa"><div class="q">What would you do next?</div><p>Connect email and payments, add password reset, run a security review and end-to-end tests, then pilot it with one college placement cell.</p></div>
+</section>
+
+<!-- ======================================================= 11 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">11</span><div class="kicker">Chapter 11</div><h1>What is not done yet</h1><p class="lead">An honest list, so nobody is surprised.</p></div>
+  <table>
+    <thead><tr><th style="width:32%">Item</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Online payments</td><td><span class="badge no">Not started</span> Payments are recorded by hand; no payment gateway is connected.</td></tr>
+      <tr><td>Email and SMS</td><td><span class="badge no">Not started</span> Notifications and outreach are in-app only.</td></tr>
+      <tr><td>Password reset, email verification</td><td><span class="badge no">Not started</span></td></tr>
+      <tr><td>Written AI answers</td><td><span class="badge warn">Needs a key</span> Works once an AI provider key is added; until then, development mode.</td></tr>
+      <tr><td>Community, support tickets</td><td><span class="badge no">Not started</span></td></tr>
+      <tr><td>Gig marketplace</td><td><span class="badge no">Not started</span></td></tr>
+      <tr><td>Pricing</td><td><span class="badge warn">To confirm</span> Prices for profile downloads and outreach are not decided.</td></tr>
+      <tr><td>Legal pages and entity name</td><td><span class="badge warn">To confirm</span></td></tr>
+      <tr><td>Security review, end-to-end tests</td><td><span class="badge no">Not started</span></td></tr>
+      <tr><td>Backups and monitoring</td><td><span class="badge warn">Host-dependent</span> Set up at the hosting provider.</td></tr>
+      <tr><td>Shared rate limiting</td><td><span class="badge warn">Partial</span> Correct on one server; needs Redis when running several.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================================================= 12 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="num">12</span><div class="kicker">Chapter 12</div><h1>Glossary</h1><p class="lead">Every technical term in this guide, in plain words.</p></div>
+  <table>
+    <tbody>
+      <tr><td style="width:24%">Agent</td><td>An AI helper that completes a multi-step task using the app's own tools, within limits, and asks a person before changing anything.</td></tr>
+      <tr><td>API</td><td>The set of addresses one program uses to ask another for data or actions.</td></tr>
+      <tr><td>Audit trail</td><td>A permanent record of who did what and when.</td></tr>
+      <tr><td>Background worker</td><td>A program that does slow jobs separately, so the website stays fast.</td></tr>
+      <tr><td>Citation</td><td>A link from an AI answer back to the exact passage it came from.</td></tr>
+      <tr><td>CSRF</td><td>An attack where another website tricks your browser into acting on Talentra; blocked by checking where each request comes from.</td></tr>
+      <tr><td>DPDP Act, 2023</td><td>India's Digital Personal Data Protection law: consent, purpose and minimum data.</td></tr>
+      <tr><td>Embedding / vector</td><td>A list of numbers that captures the meaning of a text, so texts with similar meaning have similar numbers.</td></tr>
+      <tr><td>FastAPI</td><td>A Python framework for building APIs.</td></tr>
+      <tr><td>Hash</td><td>A one-way fingerprint of data; the original can't be recovered from it.</td></tr>
+      <tr><td>Hybrid search</td><td>Keyword search and meaning-based search combined.</td></tr>
+      <tr><td>LLM</td><td>Large language model, an AI that writes text (e.g. Gemini, GPT).</td></tr>
+      <tr><td>Migration</td><td>A versioned, repeatable change to the database structure.</td></tr>
+      <tr><td>Next.js</td><td>A framework for building websites with React, including server code.</td></tr>
+      <tr><td>pgvector</td><td>A PostgreSQL add-on that stores vectors and finds the closest ones.</td></tr>
+      <tr><td>Pipeline (data)</td><td>A scheduled job that copies and checks data from one place to another.</td></tr>
+      <tr><td>Pipeline (hiring)</td><td>The stages an application moves through, from applied to joined.</td></tr>
+      <tr><td>Precision / recall</td><td>Of the results shown, how many were relevant (precision), and of all relevant items, how many were found (recall).</td></tr>
+      <tr><td>RAG</td><td>Retrieval-augmented generation: find relevant passages, then answer only from them.</td></tr>
+      <tr><td>Re-ranking</td><td>A second, more careful model that re-orders the top search results.</td></tr>
+      <tr><td>Redis</td><td>A fast in-memory store, used here as the job queue.</td></tr>
+      <tr><td>Row-level policy</td><td>A rule that decides which records a person may see, applied in every query.</td></tr>
+      <tr><td>Session</td><td>Proof that you signed in, kept in a secure cookie.</td></tr>
+      <tr><td>State machine</td><td>Fixed rules for which status can follow which.</td></tr>
+      <tr><td>Warehouse</td><td>A separate copy of data shaped for reports and forecasts, without personal details.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</body>
+</html>
