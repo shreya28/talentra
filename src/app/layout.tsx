@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Caveat, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const display = Plus_Jakarta_Sans({ variable: "--font-display-face", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
+const display = Plus_Jakarta_Sans({ variable: "--font-display-face", subsets: ["latin"], weight: ["500", "600", "700", "800"], display: "swap" });
+// Handwritten accents, used sparingly (Kairi's sign-off, small annotations).
+const hand = Caveat({ variable: "--font-hand-face", subsets: ["latin"], weight: ["600"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Talentra — Talent & workforce platform", template: "%s · Talentra" },
@@ -14,10 +16,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${display.variable} h-full`}>
+    <html lang="en-IN" className={`${inter.variable} ${display.variable} ${hand.variable} h-full`}>
       <body className="min-h-full">
         <Providers>{children}</Providers>
-        <Toaster position="bottom-right" toastOptions={{ className: "!rounded-lg !border-line !shadow-lg !text-[13px]" }} />
+        {/* Top-right so toasts never sit on top of Kairi, who lives bottom-right. */}
+        <Toaster position="top-right" toastOptions={{ className: "!rounded-lg !border-line !shadow-lg !text-[13px]" }} />
       </body>
     </html>
   );

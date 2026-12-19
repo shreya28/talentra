@@ -34,7 +34,7 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-tight text-fg">{title}</h1>
+          <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-fg">{title}</h1>
           {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -43,12 +43,16 @@ export function PageHeader({
   );
 }
 
-export function StatCard({ label, value, hint, trend }: { label: string; value: React.ReactNode; hint?: string; trend?: { value: string; positive: boolean } }) {
+const STAT_TINTS = ["from-brand-50 to-white", "from-pink/45 to-white", "from-mint/50 to-white", "from-butter/55 to-white", "from-sky/55 to-white", "from-peach/50 to-white"];
+
+export function StatCard({ label, value, hint, trend, tint }: { label: string; value: React.ReactNode; hint?: string; trend?: { value: string; positive: boolean }; tint?: number }) {
+  // A stable pastel per label so tiles in a row get different, consistent tints.
+  const t = tint ?? [...label].reduce((h, c) => (h + c.charCodeAt(0)) % STAT_TINTS.length, 0);
   return (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3.5 shadow-xs">
-      <p className="text-xs font-medium text-fg-muted">{label}</p>
+    <div data-slot="stat" className={`rounded-lg border border-white bg-gradient-to-br ${STAT_TINTS[t]} px-4 py-3.5 shadow-sm ring-1 ring-ink-150/70 transition-transform duration-200 hover:-translate-y-0.5`}>
+      <p className="text-xs font-semibold text-fg-muted">{label}</p>
       <div className="mt-1.5 flex items-baseline gap-2">
-        <span className="font-display text-2xl font-semibold tabular text-fg">{value}</span>
+        <span className="font-display text-[26px] font-bold tabular text-fg">{value}</span>
         {trend && (
           <span className={trend.positive ? "text-xs font-medium text-success-700" : "text-xs font-medium text-danger-700"}>{trend.value}</span>
         )}

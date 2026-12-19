@@ -106,14 +106,18 @@ const superAdmin: NavSection[] = admin.map((sec) =>
   sec.title === "Governance" ? { ...sec, items: [...sec.items.slice(0, 3), { label: "Plans", href: "/app/admin/billing", icon: "wallet" }, ...sec.items.slice(3)] } : sec,
 );
 
+// Every signed-in role can open the architecture explorer.
+const explore: NavSection = { title: "Explore", items: [{ label: "Behind the Magic", href: "/app/behind-the-magic", icon: "cog" }] };
+const withExplore = (sections: NavSection[]): NavSection[] => [...sections, explore];
+
 export const NAV: Record<Role, NavSection[]> = {
-  super_admin: superAdmin,
-  admin,
-  account_admin: employer,
-  employer,
-  recruiter,
-  consultant,
-  placement_officer: placement,
-  candidate,
-  guest: [{ items: [{ label: "Browse jobs", href: "/app/jobs", icon: "search" }] }],
+  super_admin: withExplore(superAdmin),
+  admin: withExplore(admin),
+  account_admin: withExplore(employer),
+  employer: withExplore(employer),
+  recruiter: withExplore(recruiter),
+  consultant: withExplore(consultant),
+  placement_officer: withExplore(placement),
+  candidate: withExplore(candidate),
+  guest: withExplore([{ items: [{ label: "Browse jobs", href: "/app/jobs", icon: "search" }] }]),
 };
