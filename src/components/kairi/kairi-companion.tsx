@@ -241,7 +241,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
         {bubble && !open && !hidden && (
           <button
             onClick={openWithHello}
-            className="kairi-bubble relative mb-10 hidden max-w-60 rounded-2xl rounded-br-sm border border-glass bg-surface/95 px-3.5 py-2.5 text-left text-[13px] font-medium text-fg shadow-lg ring-1 ring-brand-100 sm:block"
+            className="kairi-bubble relative mb-10 hidden max-w-60 rounded-2xl rounded-br-sm border border-glass bg-surface/95 px-3.5 py-2.5 text-left text-sm font-medium text-fg shadow-lg ring-1 ring-brand-100 sm:block"
           >
             {bubble}
             <span className="absolute -right-1.5 bottom-2 size-3 rotate-45 border-r border-t border-glass bg-surface" aria-hidden />
@@ -253,7 +253,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             <span
               role="tooltip"
               id="kairi-hover-hello"
-              className="pointer-events-none absolute bottom-full right-0 mb-2 hidden translate-y-1 whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-fg opacity-0 shadow-md ring-1 ring-brand-100 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:block"
+              className="pointer-events-none absolute bottom-full right-0 mb-2 hidden translate-y-1 whitespace-nowrap rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold text-fg opacity-0 shadow-md ring-1 ring-brand-100 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:block"
             >
               Hey! Need me? 🌸
             </span>
@@ -299,13 +299,13 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
           role="dialog"
           aria-label="Kairi, your career companion"
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          className="kairi-panel-in fixed inset-x-2 bottom-2 top-16 z-50 flex flex-col overflow-hidden rounded-2xl border border-glass bg-warm-white/95 shadow-lg ring-1 ring-brand-100 backdrop-blur-xl sm:inset-auto sm:bottom-28 sm:right-6 sm:h-[min(640px,calc(100dvh-9rem))] sm:w-[410px]"
+          className="kairi-panel-in fixed inset-x-2 bottom-2 top-16 z-50 flex flex-col overflow-hidden rounded-2xl border border-glass bg-warm-white/95 shadow-lg ring-1 ring-brand-100 backdrop-blur-xl sm:inset-auto sm:bottom-28 sm:right-6 sm:top-[max(0.75rem,calc(100dvh-7rem-680px))] sm:w-[440px]"
         >
-          <header className="pastel-wash relative flex items-center gap-3 px-4 py-3">
-            <Kairi expression={sending ? "thinking" : expression} size={52} waving={empty && !sending} />
+          <header className="pastel-wash relative flex shrink-0 items-center gap-3 px-4 py-3 [@media(max-height:640px)]:py-1.5">
+            <Kairi expression={sending ? "thinking" : expression} size={52} waving={empty && !sending} className="[@media(max-height:640px)]:size-10" />
             <div className="min-w-0 flex-1">
-              <p className="font-display text-[17px] font-extrabold leading-tight text-fg">Kairi</p>
-              <p className="truncate text-xs text-ink-600">{sending ? "Thinking…" : KAIRI_TAGLINE}</p>
+              <p className="font-display text-lg font-extrabold leading-tight text-fg">Kairi</p>
+              <p className="truncate text-[13px] text-ink-600">{sending ? "Thinking…" : KAIRI_TAGLINE}</p>
             </div>
             <div className="flex items-center gap-0.5">
               <IconButton label="Take a tour with Kairi" onClick={() => { setOpen(false); startTour(); }}><MapIcon /></IconButton>
@@ -315,7 +315,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             </div>
           </header>
 
-          <div className="flex gap-1 border-b border-brand-100/70 bg-surface/60 p-1.5" role="radiogroup" aria-label="Kairi mode">
+          <div className="flex shrink-0 gap-1 border-b border-brand-100/70 bg-surface/60 p-1.5" role="radiogroup" aria-label="Kairi mode">
             {(
               [
                 ["companion", "Companion", Sparkles, "Career help and page guidance"],
@@ -329,7 +329,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                 title={title}
                 onClick={() => setMode(value)}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors",
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 text-sm font-semibold transition-colors",
                   mode === value ? "bg-surface text-brand-700 shadow-xs ring-1 ring-brand-100" : "text-fg-muted hover:text-fg",
                 )}
               >
@@ -338,20 +338,20 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
             ))}
           </div>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+          <div ref={listRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">
             {empty && (
               <div className="kairi-msg-in">
                 <div className="flex items-end gap-2">
                   <Kairi expression={mode === "expert" ? "explaining" : "happy"} size={84} floating={false} className="-mb-1 -ml-1" />
-                  <div className="relative min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-surface/90 p-3.5 text-[13px] leading-relaxed text-ink-700 shadow-xs ring-1 ring-brand-100">
-                    <p className="font-display text-[15px] font-extrabold text-fg">{GREETING[0]}</p>
+                  <div className="relative min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-surface/90 p-4 text-[15px] leading-relaxed text-ink-700 shadow-xs ring-1 ring-brand-100">
+                    <p className="font-display text-[17px] font-extrabold text-fg">{GREETING[0]}</p>
                     <p className="mt-1">{GREETING[1]}</p>
                     <p className="mt-1 font-semibold text-fg">{GREETING[2]}</p>
-                    {night && <p className="mt-1.5 text-xs text-fg-muted">{KAIRI_MIDNIGHT.clarity} 🌙</p>}
+                    {night && <p className="mt-1.5 text-[13px] text-fg-muted">{KAIRI_MIDNIGHT.clarity} 🌙</p>}
                   </div>
                 </div>
                 {mode === "expert" ? (
-                  <p className="mt-3 rounded-xl bg-brand-50/70 px-3 py-2 text-xs leading-relaxed text-ink-700 ring-1 ring-brand-100">
+                  <p className="mt-3 rounded-xl bg-brand-50/70 px-3.5 py-2.5 text-sm leading-relaxed text-ink-700 ring-1 ring-brand-100">
                     <span className="font-semibold text-fg">Expert mode, {firstName}.</span> Ask me how Talentra is built, from the database to the AI, and
                     I&apos;ll explain it simply first, then technically.
                   </p>
@@ -361,7 +361,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                       <li key={o.text} className="kairi-msg-in" style={{ animationDelay: `${120 + i * 60}ms` }}>
                         <button
                           onClick={() => opener(o)}
-                          className="rounded-full border border-brand-100 bg-surface px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-xs transition hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-sm"
+                          className="rounded-full border border-brand-100 bg-surface px-3.5 py-2 text-sm font-semibold text-brand-700 shadow-xs transition hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-sm"
                         >
                           {o.text}
                         </button>
@@ -387,12 +387,12 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
           </div>
 
           {suggestions.length > 0 && !sending && (!empty || mode === "expert") && (
-            <div className="flex gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none]">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   onClick={() => void send(s)}
-                  className="shrink-0 rounded-full border border-brand-100 bg-surface px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50"
+                  className="shrink-0 whitespace-nowrap rounded-full border border-brand-100 bg-surface px-3.5 py-2 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-50"
                 >
                   {s}
                 </button>
@@ -405,7 +405,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
               e.preventDefault();
               void send(draft);
             }}
-            className="border-t border-brand-100/70 bg-surface/80 p-3"
+            className="shrink-0 border-t border-brand-100/70 bg-surface/80 p-3"
           >
             <div className="flex items-end gap-2 rounded-2xl bg-surface p-1.5 pl-2 shadow-xs ring-1 ring-ink-200 transition-shadow focus-within:shadow-sm focus-within:ring-2 focus-within:ring-brand-300">
               <label htmlFor="kairi-input" className="sr-only">Message Kairi</label>
@@ -423,7 +423,7 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                   }
                 }}
                 placeholder={mode === "expert" ? "Ask how something works…" : "Ask Kairi anything…"}
-                className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle"
+                className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle"
               />
               <button
                 type="submit"
@@ -434,8 +434,9 @@ export function KairiCompanion({ firstName, register, hidden }: { firstName: str
                 <SendHorizontal className="size-4" />
               </button>
             </div>
-            <p className="mt-1.5 px-1 text-[11px] leading-snug text-fg-subtle">
-              Kairi uses an external AI model and can make mistakes. Please don&apos;t share contact details or ID numbers.
+            <p className="mt-1.5 px-1 text-xs leading-snug text-fg-subtle">
+              <span className="[@media(max-height:640px)]:hidden">Kairi uses an external AI model and can make mistakes. Please don&apos;t share contact details or ID numbers.</span>
+              <span className="hidden [@media(max-height:640px)]:inline">AI can make mistakes. Don&apos;t share contact or ID details.</span>
             </p>
           </form>
         </section>
@@ -462,10 +463,10 @@ function MessageRow({ m }: { m: Message }) {
   if (m.role === "user") {
     return (
       <div className="kairi-msg-in flex flex-col items-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-gradient-to-br from-brand-500 to-brand-600 px-3.5 py-2 text-[13px] leading-relaxed text-on-accent shadow-sm">
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-gradient-to-br from-brand-500 to-brand-600 px-4 py-2.5 text-[15px] leading-relaxed text-on-accent shadow-sm">
           {m.content}
         </div>
-        <time className="mt-0.5 text-[10px] text-fg-subtle">{time(m.at)}</time>
+        <time className="mt-0.5 text-[11px] text-fg-subtle">{time(m.at)}</time>
       </div>
     );
   }
@@ -476,7 +477,7 @@ function MessageRow({ m }: { m: Message }) {
       <div className="min-w-0 max-w-[85%]">
         <div
           className={cn(
-            "relative rounded-2xl rounded-bl-sm px-3.5 py-2 text-[13px] leading-relaxed shadow-xs ring-1",
+            "relative rounded-2xl rounded-bl-sm px-4 py-2.5 text-[15px] leading-relaxed shadow-xs ring-1",
             m.notice ? "bg-peach/40 text-ink-700 ring-peach" : "bg-surface text-ink-700 ring-brand-100",
           )}
         >
@@ -487,7 +488,7 @@ function MessageRow({ m }: { m: Message }) {
             </span>
           )}
         </div>
-        <time className="mt-0.5 block text-[10px] text-fg-subtle">{time(m.at)}</time>
+        <time className="mt-0.5 block text-[11px] text-fg-subtle">{time(m.at)}</time>
       </div>
     </div>
   );
