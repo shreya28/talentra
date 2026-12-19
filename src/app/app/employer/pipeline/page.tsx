@@ -90,8 +90,12 @@ export default async function PipelinePage({ searchParams }: PageProps<"/app/emp
       <PipelineBoard
         key={selected.id}
         canManage={hasPermission(user.role, "application:manage")}
+        canInterview={hasPermission(user.role, "interview:manage")}
+        canOffer={hasPermission(user.role, "offer:manage")}
+        jobTitle={selected.title}
         initial={apps.map((a) => ({
           id: a.id,
+          profileId: a.candidateProfile.id,
           status: a.status,
           appliedAt: a.appliedAt.toISOString(),
           source: a.source,

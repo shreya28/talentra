@@ -9,7 +9,6 @@ Recruiter access to resume content arrives with permission-aware retrieval (AI-0
 
 import asyncio
 import hashlib
-import os
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -168,11 +167,7 @@ async def upload_resume(
     file_name = _clean_file_name(file.filename, kind)
 
     # Write the file first (atomically), then the rows; a failed transaction removes the file.
-    path = storage.path_for(key)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part")
-    tmp.write_bytes(data)
-    os.replace(tmp, path)
+    await asyncio.to_thread(storage.write_file, key, data, MIME[kind])
     try:
         if primary:
             await db.execute(update(Resume).where(Resume.candidate_profile_id == profile_id, Resume.is_primary.is_(True))
@@ -187,7 +182,7 @@ async def upload_resume(
                     ip=request.client.host if request.client else None)
         await db.commit()
     except BaseException:
-        path.unlink(missing_ok=True)
+        await asyncio.to_thread(storage.delete_file, key)
         raise
 
     queued = await _enqueue(document_id)

@@ -392,6 +392,28 @@ SELECT test.ok('T-056', 'REQ-031', 'A hidden profile is invisible to employers',
   DO $$ BEGIN PERFORM test.as_user('arjun@golden.test');
     ASSERT NOT EXISTS (SELECT 1 FROM candidate_profile WHERE id = test.cp('rahul@golden.test'));
   END $$ $t$);
+-- The read-only explorer role (D-030): policies decide its rows, grants forbid every write.
+CREATE FUNCTION test.as_reader(p_email text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('app.user_id', coalesce(test.u(p_email)::text, ''), true);
+  EXECUTE 'SET LOCAL ROLE talentra_reader';
+END $$;
+GRANT USAGE ON SCHEMA test TO talentra_reader;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA test TO talentra_reader;
+SELECT test.fails('T-090', 'D-030', 'The explorer reader cannot write, even where the application can', $t$
+  DO $$ BEGIN PERFORM test.as_reader('priya@golden.test');
+    INSERT INTO user_block (blocker_user_account_id, blocked_organisation_id) VALUES (test.u('priya@golden.test'), test.o('Kaveri Retail'));
+  END $$ $t$, 'permission denied');
+SELECT test.fails('T-091', 'D-030', 'The explorer reader cannot read credentials', $t$
+  DO $$ BEGIN PERFORM test.as_reader(NULL); PERFORM count(*) FROM credential; END $$ $t$, 'permission denied');
+SELECT test.ok('T-092', 'D-030', 'The explorer reader sees rows only through the row-level security policies', $t$
+  DO $$ BEGIN PERFORM test.as_reader('arjun@golden.test');
+    ASSERT NOT EXISTS (SELECT 1 FROM candidate_profile WHERE id = test.cp('rahul@golden.test')), 'reader sees a hidden profile';
+  END $$ $t$);
+SELECT test.ok('T-093', 'D-030', 'The explorer reader sees what the acting user may see', $t$
+  DO $$ BEGIN PERFORM test.as_reader('sanjay@golden.test');
+    ASSERT EXISTS (SELECT 1 FROM candidate_profile WHERE id = test.cp('priya@golden.test')), 'reader cannot see a visible profile';
+  END $$ $t$);
 SELECT test.ok('T-086', 'REQ-035', 'A block is audited by the database whoever writes it', $t$
   DO $$ DECLARE v bigint; BEGIN
     INSERT INTO user_block (blocker_user_account_id, blocked_organisation_id)

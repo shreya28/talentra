@@ -558,7 +558,7 @@ model RolePermission {
 model UserAccount {
   id              String        @id @default(uuid(7)) @db.Uuid
   email           String        @unique @db.VarChar(254) // stored lower-cased
-  passwordHash    String        @map("password_hash") @db.VarChar(255)
+  passwordHash    String?       @map("password_hash") @db.VarChar(255) // null: signs in with Google only
   fullName        String        @map("full_name") @db.VarChar(150)
   phone           String?       @db.VarChar(20)
   roleId          String        @map("role_id") @db.Uuid
@@ -578,6 +578,7 @@ model UserAccount {
   sessions             Session[]
   devices              Device[]
   loginEvents          LoginEvent[]
+  identities           UserIdentity[]
   consents             ConsentRecord[]
   auditLogs            AuditLog[]
   restrictionsReceived AccountRestriction[] @relation("RestrictionTargetUser")
@@ -685,6 +686,24 @@ model Device {
 
   @@unique([userId, fingerprintHash])
   @@map("device")
+}
+
+/// An outside sign-in (Google) linked to an account. Linked only when signing up with Google or
+/// by the signed-in owner from Settings, never by matching email alone.
+model UserIdentity {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  provider   String    @db.VarChar(20) // "google"
+  subject    String    @db.VarChar(255) // the provider's stable account id ("sub")
+  email      String    @db.VarChar(254) // the provider account's email when linked, for display
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
+
+  user UserAccount @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("user_identity")
 }
 
 model LoginEvent {
@@ -1096,6 +1115,8 @@ model Assessment {
   skillArea   String?  @map("skill_area") @db.VarChar(100)
   maxScore    Int      @map("max_score")
   durationMin Int?     @map("duration_min")
+  description String?  @db.VarChar(500)
+  questions   Json? // [{ prompt, options[], answer }]; the answer index never leaves the server
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

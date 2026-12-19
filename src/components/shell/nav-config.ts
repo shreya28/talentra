@@ -16,7 +16,7 @@ const candidate: NavSection[] = [
   { title: "Profile", items: [
     { label: "My profile", href: "/app/profile", icon: "user-round" },
     { label: "Resumes", href: "/app/resumes", icon: "file-text" },
-    { label: "Assessments", href: "/app/assessments", icon: "award", ready: false },
+    { label: "Assessments", href: "/app/assessments", icon: "award" },
   ] },
   { title: "Account", items: [
     { label: "Privacy & blocking", href: "/app/privacy", icon: "shield-check" },
@@ -30,11 +30,13 @@ const employer: NavSection[] = [
     { label: "Jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
-    { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
+    { label: "Candidates", href: "/app/candidates", icon: "users" },
   ] },
   { title: "Hiring", items: [
-    { label: "Interviews", href: "/app/employer/interviews", icon: "calendar", ready: false },
-    { label: "Offers", href: "/app/employer/offers", icon: "file-signature", ready: false },
+    { label: "Interviews", href: "/app/employer/interviews", icon: "calendar" },
+    { label: "Offers", href: "/app/employer/offers", icon: "file-signature" },
+    { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox" },
+    { label: "Outreach", href: "/app/outreach", icon: "megaphone" },
     { label: "Workforce intelligence", href: "/app/workforce", icon: "chart-line" },
   ] },
   { title: "Organisation", items: [
@@ -49,9 +51,10 @@ const recruiter: NavSection[] = [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Assigned jobs", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "Pipeline", href: "/app/employer/pipeline", icon: "kanban" },
+    { label: "Interviews", href: "/app/employer/interviews", icon: "calendar" },
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
-    { label: "Candidates", href: "/app/candidates", icon: "users", ready: false },
-    { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
+    { label: "Candidates", href: "/app/candidates", icon: "users" },
+    { label: "Outreach", href: "/app/outreach", icon: "megaphone" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
   ] },
 ];
@@ -61,8 +64,8 @@ const consultant: NavSection[] = [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
     { label: "Open requirements", href: "/app/employer/jobs", icon: "briefcase" },
     { label: "AI Intelligence", href: "/app/intelligence", icon: "sparkles" },
-    { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox", ready: false },
-    { label: "Outreach", href: "/app/outreach", icon: "megaphone", ready: false },
+    { label: "Sourcing requests", href: "/app/sourcing", icon: "inbox" },
+    { label: "Outreach", href: "/app/outreach", icon: "megaphone" },
     { label: "Consultancy", href: "/app/organisation", icon: "building-2" },
     { label: "Billing", href: "/app/billing", icon: "wallet" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
@@ -72,7 +75,7 @@ const consultant: NavSection[] = [
 const placement: NavSection[] = [
   { items: [
     { label: "Overview", href: "/app", icon: "layout-dashboard" },
-    { label: "Students", href: "/app/students", icon: "graduation-cap", ready: false },
+    { label: "Students", href: "/app/students", icon: "graduation-cap" },
     { label: "Opportunities", href: "/app/jobs", icon: "briefcase" },
     { label: "Institution", href: "/app/organisation", icon: "building-2" },
     { label: "Notifications", href: "/app/notifications", icon: "bell" },
@@ -92,8 +95,9 @@ const admin: NavSection[] = [
     { label: "Audit trail", href: "/app/admin/audit", icon: "scroll-text" },
     { label: "Data pipelines", href: "/app/admin/pipelines", icon: "workflow" },
     { label: "AI operations", href: "/app/admin/ai-operations", icon: "activity" },
-    { label: "Reference data", href: "/app/admin/master-data", icon: "database", ready: false },
-    { label: "Restrictions", href: "/app/admin/restrictions", icon: "ban", ready: false },
+    { label: "Hackathon database", href: "/app/admin/hackathon-db", icon: "database" },
+    { label: "Reference data", href: "/app/admin/master-data", icon: "database" },
+    { label: "Restrictions", href: "/app/admin/restrictions", icon: "ban" },
   ] },
 ];
 

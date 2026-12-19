@@ -2,11 +2,13 @@
 
 Recruitment and talent-management platform for candidates, employers, recruiters, consultants, placement officers and platform administrators.
 
-> **Status:** development build. The foundation and the Candidate → Jobs → Applications flow work end to end against a real PostgreSQL database, with server-side access control and integration tests. Several modules are not built yet; see [docs/PLAN.md](docs/PLAN.md). It is **not** production-ready.
+> **Status:** development build. Candidate, employer, recruiter, consultant, placement-officer and administrator modules work end to end against a real PostgreSQL database, with server-side access control and integration tests. Community, support tickets and the gig marketplace are not built yet; see [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md). It is **not** production-ready.
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix primitives · React Hook Form + Zod · TanStack Query · PostgreSQL 16 · Prisma 7 · Vitest
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix primitives · React Hook Form + Zod · TanStack Query · PostgreSQL 16 (pgvector) · Prisma 7 · Python FastAPI · Celery + Redis · Vitest · pytest
+
+**New here, or taking over the project?** Start with [docs/HANDOVER.md](docs/HANDOVER.md): what you own, the features by role, how to run, change and deploy it.
 
 ## Getting started
 
@@ -194,6 +196,7 @@ These are not done yet:
 
 ## Further reading
 
+- [docs/HANDOVER.md](docs/HANDOVER.md): ownership, features by role, running, changing and deploying
 - [docs/PLAN.md](docs/PLAN.md): decisions, milestones, done / pending / blocked
 - [docs/DATA_MODEL.md](docs/DATA_MODEL.md): entities by module and the rules the database enforces
 - [docs/SCALING.md](docs/SCALING.md): indexing, partitioning and multi-instance notes

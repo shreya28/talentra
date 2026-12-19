@@ -9,17 +9,20 @@ import { db } from "@/lib/db";
 import { daysAgo } from "@/lib/utils";
 import { getLookups } from "@/server/jobs";
 import { ProfileForm } from "./profile-form";
+import { PlacementCell } from "./placement-cell";
+import { institutionOptions } from "@/server/students";
 
 export const metadata: Metadata = { title: "My profile" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
   if (!user.candidateProfileId) redirect("/app");
-  const [p, lookups, views] = await Promise.all([
+  const [p, lookups, views, institutions] = await Promise.all([
     db.candidateProfile.findUniqueOrThrow({
       where: { id: user.candidateProfileId },
       include: {
         user: { select: { fullName: true, phone: true, email: true } },
+        institution: { select: { name: true } },
         skills: { select: { skillId: true } },
         experiences: { orderBy: { startDate: "desc" } },
         educations: { orderBy: { startDate: "desc" }, include: { qualification: { select: { name: true } } } },
@@ -27,6 +30,7 @@ export default async function ProfilePage() {
     }),
     getLookups(),
     db.profileView.count({ where: { candidateProfileId: user.candidateProfileId, viewedAt: { gte: daysAgo(30) } } }),
+    institutionOptions(),
   ]);
 
   return (
@@ -56,6 +60,7 @@ export default async function ProfilePage() {
               <p className="mt-3 text-[13px] text-fg-muted">{views} profile view{views === 1 ? "" : "s"} in the last 30 days.</p>
             </CardBody>
           </Card>
+          <PlacementCell institutions={institutions} current={{ institutionId: p.institutionId, institutionName: p.institution?.name ?? null, enrolmentNumber: p.enrolmentNumber, graduationYear: p.graduationYear }} />
           <Card>
             <CardHeader title="Experience" />
             {p.experiences.length === 0 ? (

@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { api, ApiClientError } from "@/lib/api/client";
 import { signInSchema, type SignInInput } from "@/lib/validation/auth";
+import { GoogleButton, GoogleNotice, OrDivider } from "@/components/auth/google-button";
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ next, google, googleCode }: { next: string; google: boolean; googleCode?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -32,6 +33,13 @@ export function SignInForm({ next }: { next: string }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-8 flex flex-col gap-4">
+      {!formError && <GoogleNotice code={googleCode} />}
+      {google && (
+        <>
+          <GoogleButton payload={() => ({ intent: "signin", next })} onError={setFormError} />
+          <OrDivider />
+        </>
+      )}
       {formError && (
         <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2.5 text-[13px] text-danger-700">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -39,7 +47,7 @@ export function SignInForm({ next }: { next: string }) {
         </div>
       )}
       <Field label="Work or personal email" htmlFor="email" error={errors.email?.message}>
-        <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} {...register("email")} />
+        <Input id="email" type="email" autoComplete="email" autoFocus={!google} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} {...register("email")} />
       </Field>
       <Field label="Password" htmlFor="password" error={errors.password?.message}>
         <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : undefined} {...register("password")} />

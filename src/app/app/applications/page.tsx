@@ -26,8 +26,8 @@ export default async function ApplicationsPage() {
     select: {
       id: true, status: true, appliedAt: true, statusChangedAt: true,
       jobRequirement: { select: { title: true, slug: true, organisation: { select: { name: true } }, city: { select: { name: true } } } },
-      interviews: { where: { status: "scheduled", scheduledAt: { gte: new Date() } }, orderBy: { scheduledAt: "asc" }, take: 1, select: { scheduledAt: true, mode: true } },
-      offers: { where: { status: "extended" }, take: 1, select: { salary: true, currencyCode: true, joiningDate: true } },
+      interviews: { where: { status: "scheduled", scheduledAt: { gte: new Date() } }, orderBy: { scheduledAt: "asc" }, take: 1, select: { scheduledAt: true, mode: true, title: true, locationOrLink: true } },
+      offers: { where: { status: "extended" }, orderBy: { createdAt: "desc" }, take: 1, select: { title: true, salary: true, currencyCode: true, joiningDate: true, expiresAt: true } },
     },
   });
 
@@ -61,7 +61,20 @@ export default async function ApplicationsPage() {
                     <TD><Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge></TD>
                     <TD className="whitespace-nowrap">{format(a.appliedAt, "d MMM yyyy")}</TD>
                     <TD className="text-[13px]">
-                      {a.interviews[0] ? `Interview ${format(a.interviews[0].scheduledAt, "d MMM, HH:mm")} (${a.interviews[0].mode.replace("_", " ")})` : a.status === "offered" ? "Respond to your offer" : "—"}
+                      {a.interviews[0] ? (
+                        <>
+                          <span className="font-medium">{a.interviews[0].title}</span>: {format(a.interviews[0].scheduledAt, "d MMM, HH:mm")} ({a.interviews[0].mode.replace("_", " ")})
+                          {a.interviews[0].locationOrLink && <span className="block max-w-56 truncate text-xs text-fg-muted">{a.interviews[0].locationOrLink}</span>}
+                        </>
+                      ) : a.offers[0] ? (
+                        <>
+                          <span className="font-medium">Offer: {a.offers[0].title}</span>, ₹{Number(a.offers[0].salary).toLocaleString("en-IN")} a year
+                          <span className="block text-xs text-fg-muted">
+                            {a.offers[0].joiningDate && <>Joining {format(a.offers[0].joiningDate, "d MMM yyyy")} · </>}
+                            {a.offers[0].expiresAt && <>Answer by {format(a.offers[0].expiresAt, "d MMM yyyy")}</>}
+                          </span>
+                        </>
+                      ) : a.status === "offered" ? "Respond to your offer" : "—"}
                     </TD>
                     <TD><CandidateActions id={a.id} status={a.status} /></TD>
                   </TR>

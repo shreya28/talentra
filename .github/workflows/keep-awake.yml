@@ -1,0 +1,30 @@
+# Visits the API every 12 hours. A free Hugging Face Space sleeps after about 48 hours without
+# visits, and a free Supabase project pauses after a week; the readiness check touches both.
+#
+# Needs: secret HF_TOKEN (Read access is enough) and variable HF_SPACE_URL,
+# e.g. https://your-name-talentra-api.hf.space
+name: keep-awake
+
+on:
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.HF_SPACE_URL != '' }}
+    steps:
+      - name: Check the API is up (retries while a sleeping Space wakes)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_URL: ${{ vars.HF_SPACE_URL }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${HF_TOKEN}" "${HF_SPACE_URL%/}/api/v1/health/ready" || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "The API did not answer as ready." >&2
+          exit 1

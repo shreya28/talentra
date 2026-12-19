@@ -34,6 +34,10 @@ Each rule's enforcement point is read from the database (functions and triggers 
 | Covers | Test | Kind | What it proves |
 |---|---|---|---|
 | D-013 | T-066 | negative | The analyst role cannot read personal data |
+| D-030 | T-090 | negative | The explorer reader cannot write, even where the application can |
+| D-030 | T-091 | negative | The explorer reader cannot read credentials |
+| D-030 | T-092 | positive | The explorer reader sees rows only through the row-level security policies |
+| D-030 | T-093 | positive | The explorer reader sees what the acting user may see |
 | DQ | T-067 | positive | Every wallet balance equals its ledger |
 | DQ | T-068 | positive | Every application's current status equals its latest history row |
 | DQ | T-069 | positive | withdrawn_at is set exactly for withdrawn applications |

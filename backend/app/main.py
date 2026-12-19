@@ -6,7 +6,9 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
+import asyncpg
 from fastapi import APIRouter, Depends, FastAPI, Request
+from sqlalchemy.exc import DBAPIError
 
 from app.api.v1 import agents, ai, ai_operations, documents, health, match, me, pipelines, rag, recruitment, workforce
 from app.core.config import get_settings
@@ -20,12 +22,26 @@ log = get_logger("talentra.http")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 
+async def _wait_for_database(attempts: int = 30, delay: float = 2.0) -> None:
+    """Checks the schema, retrying while the database is still starting (e.g. after Docker restarts every
+    container at once). A schema mismatch is not retried: it fails start-up straight away."""
+    for attempt in range(1, attempts + 1):
+        try:
+            await assert_schema_compatible(get_engine())
+            return
+        except (OSError, DBAPIError, asyncpg.PostgresError) as exc:
+            if attempt == attempts:
+                raise
+            log.warning("database not ready, retrying", extra={"fields": {"attempt": attempt, "error": type(exc).__name__}})
+            await asyncio.sleep(delay)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
     # Refuse to start against a schema that lacks columns we depend on.
-    await assert_schema_compatible(get_engine())
+    await _wait_for_database()
     log.info("backend started", extra={"fields": {"environment": settings.environment}})
     warmup = None
     if settings.environment != "test":

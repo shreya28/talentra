@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     db_password: SecretStr = Field(..., alias="POSTGRES_PASSWORD")
     db_pool_size: int = 10
     db_max_overflow: int = 10
+    # "require" for hosted databases such as Supabase (use its session pooler, port 5432).
+    db_ssl: Literal["disable", "require"] = "disable"
 
     redis_url: str = "redis://redis:6379/0"
 
@@ -83,6 +85,11 @@ class Settings(BaseSettings):
     # --- Documents --------------------------------------------------------------------------
     # Root of the shared upload storage (mounted read-only into the containers).
     upload_dir: str = "/data/uploads"
+    # "disk" for local development; "supabase" when the host's disk is temporary (see docs/HANDOVER.md).
+    storage_backend: Literal["disk", "supabase"] = "disk"
+    supabase_url: str = ""
+    supabase_service_key: str = ""  # server-side secret; never sent to browsers or logged
+    supabase_bucket: str = "uploads"
     max_document_bytes: int = 5 * 1024 * 1024  # matches the resume_size_chk constraint
     max_document_pages: int = 20
     chunk_target_tokens: int = 220

@@ -15,6 +15,11 @@ export function proxy(req: NextRequest) {
     const headers = new Headers(req.headers);
     headers.delete("x-internal-token");
     if (!headers.get("x-request-id")) headers.set("x-request-id", crypto.randomUUID().replaceAll("-", ""));
+    // When the API is a private Hugging Face Space, its host only lets requests through that carry
+    // an access token. The token is server-side only and replaces anything a browser sent.
+    const backendToken = process.env.BACKEND_AUTH_TOKEN;
+    if (backendToken) headers.set("authorization", `Bearer ${backendToken}`);
+    else headers.delete("authorization");
     return NextResponse.next({ request: { headers } });
   }
 
