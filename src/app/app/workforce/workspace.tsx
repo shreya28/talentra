@@ -1,5 +1,6 @@
 "use client";
 
+import { useChartColors } from "@/lib/chart-colors";
 import { useEffect, useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { CircleAlert, Info, TrendingDown, TrendingUp } from "lucide-react";
@@ -44,7 +45,6 @@ type Forecast = { state: Fc["state"]; series: { applications: Series; hires: Ser
   skills: (Series & { skillId: string; skill: string })[]; method: Record<string, string>; limitations: string[] };
 
 // ---------------------------------------------------------------------------------------- helpers
-const SERIES = "#4747e2"; // brand-600: one series per chart, validated for contrast on the light surface
 const n = (v: number) => v.toLocaleString("en-IN");
 const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 const STAGE: Record<string, string> = { applied: "Applied", shortlisted: "Shortlisted", interview: "Interview", offered: "Offered", joined: "Joined" };
@@ -175,6 +175,7 @@ function Kpis({ i }: { i: Insights }) {
 
 // ----------------------------------------------------------------------------------------- funnel
 function FunnelCard({ i }: { i: Insights }) {
+  const c = useChartColors();
   const o = i.observed;
   const top = Math.max(1, o.funnel[0]?.reached ?? 1);
   const b = o.bottleneck;
@@ -187,7 +188,7 @@ function FunnelCard({ i }: { i: Insights }) {
             <li key={s.stage} className="grid grid-cols-[6.5rem_1fr_3.5rem] items-center gap-3 text-sm">
               <span className="text-fg-muted">{STAGE[s.stage]}</span>
               <span className="h-5 rounded-r bg-ink-100" aria-hidden>
-                <span className="block h-5 rounded-r" style={{ width: `${(100 * s.reached) / top}%`, background: SERIES }} />
+                <span className="block h-5 rounded-r" style={{ width: `${(100 * s.reached) / top}%`, background: c.series }} />
               </span>
               <span className="text-right font-medium tabular-nums">{n(s.reached)}</span>
             </li>
@@ -248,23 +249,24 @@ function ProgressionCard({ i }: { i: Insights }) {
 
 // ----------------------------------------------------------------------------------------- trends
 function MonthBars({ data, field, label }: { data: Month[]; field: "applications" | "hires" | "jobsPublished"; label: string }) {
+  const c = useChartColors();
   return (
     <figure className="space-y-2">
       <figcaption className="text-sm font-medium text-fg">{label}</figcaption>
       <div className="h-40">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }} barCategoryGap={2}>
-            <CartesianGrid vertical={false} stroke="#e5e7ef" />
-            <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false} />
-            <Tooltip cursor={{ fill: "rgba(71,71,226,0.06)" }}
+            <CartesianGrid vertical={false} stroke={c.grid} />
+            <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false} />
+            <Tooltip {...c.tooltip} cursor={{ fill: c.cursor }}
               formatter={(v) => [n(Number(v)), label]}
               labelFormatter={(m) => {
                 const row = data.find((d) => d.month === m);
                 return `${monthLabel(String(m))}${row?.partial ? " (month so far)" : ""}${row?.beforeHistory ? " (before history starts)" : ""}`;
               }} />
             <Bar dataKey={field} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-              {data.map((d) => <Cell key={d.month} fill={SERIES} fillOpacity={d.partial ? 0.45 : 1} />)}
+              {data.map((d) => <Cell key={d.month} fill={c.series} fillOpacity={d.partial ? 0.45 : 1} />)}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -372,6 +374,7 @@ const STATE: Record<Fc["state"], { label: string; tone: "success" | "neutral" | 
 };
 
 function ForecastChart({ s, label }: { s: Series; label: string }) {
+  const c = useChartColors();
   const data = [
     ...s.history.slice(-16).map((h) => ({ period: h.period, observed: h.value })),
     ...s.forecast.points.map((p) => ({ period: p.period, forecast: p.value, band: [p.low, p.high] as [number, number] })),
@@ -380,15 +383,15 @@ function ForecastChart({ s, label }: { s: Series; label: string }) {
     <div className="h-56">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-          <CartesianGrid vertical={false} stroke="#e5e7ef" />
-          <XAxis dataKey="period" tickFormatter={dayLabel} tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false} />
-          <Tooltip labelFormatter={(p) => `Week of ${dayLabel(String(p))}`}
+          <CartesianGrid vertical={false} stroke={c.grid} />
+          <XAxis dataKey="period" tickFormatter={dayLabel} tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false} />
+          <Tooltip {...c.tooltip} labelFormatter={(p) => `Week of ${dayLabel(String(p))}`}
             formatter={(v, name) => [Array.isArray(v) ? `${v[0]} – ${v[1]}` : String(v),
               name === "band" ? "80% range (estimate)" : name === "forecast" ? `${label} (estimate)` : `${label} (observed)`]} />
-          <Area dataKey="band" stroke="none" fill={SERIES} fillOpacity={0.12} isAnimationActive={false} />
-          <Line dataKey="observed" stroke={SERIES} strokeWidth={2} dot={false} isAnimationActive={false} />
-          <Line dataKey="forecast" stroke={SERIES} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 4 }} isAnimationActive={false} />
+          <Area dataKey="band" stroke="none" fill={c.series} fillOpacity={0.12} isAnimationActive={false} />
+          <Line dataKey="observed" stroke={c.series} strokeWidth={2} dot={false} isAnimationActive={false} />
+          <Line dataKey="forecast" stroke={c.series} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 4 }} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

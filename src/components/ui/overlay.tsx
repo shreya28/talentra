@@ -27,7 +27,7 @@ export function DialogContent({
 }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-navy-950/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+      <D.Overlay className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
       <D.Content
         className={cn(
           "fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-line bg-surface shadow-lg data-[state=open]:animate-fade-in",
@@ -60,7 +60,7 @@ export function DialogContent({
 export function DrawerContent({ title, description, children, footer }: { title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-navy-950/30 data-[state=open]:animate-fade-in" />
+      <D.Overlay className="fixed inset-0 z-50 bg-scrim/30 data-[state=open]:animate-fade-in" />
       <D.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-line bg-surface shadow-lg data-[state=open]:animate-slide-in-right">
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div className="min-w-0">
@@ -168,7 +168,7 @@ export function Tooltip({ content, children }: { content: string; children: Reac
       <T.Root>
         <T.Trigger asChild>{children}</T.Trigger>
         <T.Portal>
-          <T.Content sideOffset={6} className="z-50 rounded-md bg-navy-900 px-2 py-1 text-xs text-white shadow-md data-[state=delayed-open]:animate-fade-in">
+          <T.Content sideOffset={6} className="z-50 rounded-md bg-navy-900 px-2 py-1 text-xs text-on-accent shadow-md data-[state=delayed-open]:animate-fade-in">
             {content}
           </T.Content>
         </T.Portal>

@@ -25,7 +25,7 @@ export default async function MasterDataPage({ searchParams }: PageProps<"/app/a
       <PageHeader title="Reference data" description="The lists people pick from across Talentra. Entries are switched off rather than deleted, so older records keep their meaning." />
       <nav aria-label="Lists" className="mb-4 flex flex-wrap gap-1.5">
         {(Object.keys(MASTER_KINDS) as MasterKind[]).map((k) => (
-          <Link key={k} href={`/app/admin/master-data?kind=${k}`} aria-current={k === kind ? "page" : undefined} className={cn("rounded-md px-3 py-1.5 text-[13px] font-medium ring-1 ring-line", k === kind ? "bg-navy-900 text-white ring-navy-900" : "bg-surface hover:bg-ink-50")}>{MASTER_KINDS[k].label}</Link>
+          <Link key={k} href={`/app/admin/master-data?kind=${k}`} aria-current={k === kind ? "page" : undefined} className={cn("rounded-md px-3 py-1.5 text-[13px] font-medium ring-1 ring-line", k === kind ? "bg-navy-900 text-on-accent ring-navy-900" : "bg-surface hover:bg-ink-50")}>{MASTER_KINDS[k].label}</Link>
         ))}
       </nav>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:w-96">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Send, Sparkles } from "lucide-react";
 import { PageHeader, StatCard } from "@/components/shell/page-header";
+import { KairiWelcome } from "@/components/kairi/kairi-welcome";
 import { Badge, Card, CardBody, CardHeader, EmptyState, Progress } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { requireUser, type SessionUser } from "@/lib/auth/session";
@@ -12,6 +13,8 @@ import { STATUS_LABEL, STATUS_TONE } from "@/lib/applications/status";
 import { publicJobsWhere } from "@/server/jobs";
 
 export const metadata: Metadata = { title: "Overview" };
+
+const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 function greeting(name: string) {
   const h = new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" });
@@ -49,10 +52,21 @@ async function CandidateOverview({ user, welcome }: { user: SessionUser; welcome
   const by = Object.fromEntries(counts.map((c) => [c.status, c._count]));
   const total = counts.reduce((s, c) => s + c._count, 0);
   const active = (by.applied ?? 0) + (by.shortlisted ?? 0) + (by.interview ?? 0) + (by.offered ?? 0);
+  // Kairi's line, from the numbers on this page only.
+  const kairi =
+    (by.offered ?? 0) > 0
+      ? { expression: "celebrating" as const, insight: `You have ${plural(by.offered!, "offer")} waiting. That's huge! Take a look under Applications.` }
+      : (by.interview ?? 0) > 0
+        ? { expression: "excited" as const, insight: `${plural(by.interview!, "application")} ${by.interview === 1 ? "is" : "are"} at the interview stage. Want some prep tips? Just ask me.` }
+        : active > 0
+          ? { expression: "happy" as const, insight: `${plural(active, "application")} ${active === 1 ? "is" : "are"} moving. You're doing better than you think, so let's keep the momentum going.` }
+          : { expression: "excited" as const, insight: `No applications yet, and that's fine: every journey starts somewhere. ${recommended.length > 0 ? `There ${recommended.length === 1 ? "is a new role" : `are ${recommended.length} new roles`} below you haven't seen.` : "Let's find your first one."}` };
+  const profileNudge = profile.completionScore < 80 ? ` Your profile is ${profile.completionScore}% complete; a fuller profile gets noticed more.` : "";
 
   return (
     <>
-      <PageHeader title={greeting(user.fullName)} description={welcome ? "Your account is ready. Complete your profile so employers can find you." : "Here is where your job search stands today."} />
+      <PageHeader kairi={false} title={greeting(user.fullName)} description={welcome ? "Your account is ready. Complete your profile so employers can find you." : "Here is where your job search stands today."} />
+      <KairiWelcome title="Hello, future legend! ☀️" expression={kairi.expression} insight={kairi.insight + profileNudge} ask="What should I focus on in my job search this week?" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Applications sent" value={formatNumber(total)} />
         <StatCard label="In progress" value={formatNumber(active)} hint="Applied, shortlisted, interviewing or offered" />
@@ -137,10 +151,22 @@ async function HiringOverview({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader kairi={false}
         title={greeting(user.fullName)}
         description={scope}
         actions={(user.role === "employer" || user.role === "account_admin") && <Button asChild><Link href="/app/employer/jobs/new">Post a job</Link></Button>}
+      />
+      <KairiWelcome
+        title="Hello, talent scout! ☀️"
+        expression={(by.applied ?? 0) > 0 ? "excited" : "happy"}
+        insight={
+          (by.applied ?? 0) > 0
+            ? `${plural(by.applied!, "applicant")} ${by.applied === 1 ? "is" : "are"} waiting for a first look. The pipeline is the quickest way through them.`
+            : openJobs === 0
+              ? "No open jobs right now. When you're ready, post one and I'll cheer the applications in."
+              : `${plural(openJobs, "open job")} and nothing new waiting for review. A calm day is a good day to polish a job description.`
+        }
+        ask="How can I review applicants fairly and quickly?"
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Open jobs" value={formatNumber(openJobs)} />
@@ -182,7 +208,13 @@ async function AdminOverview({ user }: { user: SessionUser }) {
   ]);
   return (
     <>
-      <PageHeader title={greeting(user.fullName)} description="Platform health across all organisations." />
+      <PageHeader kairi={false} title={greeting(user.fullName)} description="Platform health across all organisations." />
+      <KairiWelcome
+        title="Hello, guardian of the platform! ☀️"
+        expression={deniedEvents > 0 ? "curious" : "happy"}
+        insight={`${plural(newUsers, "person", "people")} joined in the last 30 days${deniedEvents > 0 ? `, and the audit trail shows ${plural(deniedEvents, "denied access attempt")} worth a look` : ", and the audit trail shows no denied access attempts"}.`}
+        ask="Explain how access control and auditing work in Talentra."
+      />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Users" value={formatNumber(users)} hint={`${formatNumber(newUsers)} joined in the last 30 days`} />
         <StatCard label="Organisations" value={formatNumber(orgs)} />

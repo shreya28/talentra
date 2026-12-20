@@ -1,5 +1,6 @@
 "use client";
 
+import { useChartColors } from "@/lib/chart-colors";
 import { useCallback, useEffect, useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { CircleAlert, Plug, RefreshCw } from "lucide-react";
@@ -34,7 +35,6 @@ type Request = { id: string; operation: string; provider: string; model: string;
   containsPersonalData: boolean; requestId: string | null; executionId: string | null; fallbackFrom: string | null; createdAt: string };
 
 // ---------------------------------------------------------------------------------------- helpers
-const SERIES = "#4747e2";
 const n = (v: number) => v.toLocaleString("en-IN");
 const usd = (v: number | null) => (v == null ? "—" : `$${v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2)}`);
 const ms = (v: number | null) => (v == null ? "—" : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
@@ -151,6 +151,7 @@ function Totals({ o }: { o: Overview }) {
 }
 
 function UsageChart({ series }: { series: Day[] }) {
+  const c = useChartColors();
   const total = series.reduce((a, d) => a + d.calls, 0);
   return (
     <Card>
@@ -160,16 +161,16 @@ function UsageChart({ series }: { series: Day[] }) {
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                <CartesianGrid vertical={false} stroke="#e5e7ef" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false}
+                <CartesianGrid vertical={false} stroke={c.grid} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false}
                   tickFormatter={(d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#6b7287" }} tickLine={false} axisLine={false} />
-                <Tooltip cursor={{ fill: "rgba(71,71,226,0.06)" }}
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: c.tick }} tickLine={false} axisLine={false} />
+                <Tooltip {...c.tooltip} cursor={{ fill: c.cursor }}
                   formatter={(v, _k, item) => {
                     const d = item.payload as Day;
                     return [`${n(Number(v))} (${n(d.failed)} failed, ${n(d.blocked)} refused, ${n(d.tokens)} tokens, ${usd(d.costUsd)})`, "Calls"];
                   }} />
-                <Bar dataKey="calls" fill={SERIES} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="calls" fill={c.series} radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
