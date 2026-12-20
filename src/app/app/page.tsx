@@ -60,12 +60,12 @@ async function CandidateOverview({ user, welcome }: { user: SessionUser; welcome
         ? { expression: "excited" as const, insight: `${plural(by.interview!, "application")} ${by.interview === 1 ? "is" : "are"} at the interview stage. Want some prep tips? Just ask me.` }
         : active > 0
           ? { expression: "happy" as const, insight: `${plural(active, "application")} ${active === 1 ? "is" : "are"} moving. You're doing better than you think, so let's keep the momentum going.` }
-          : { expression: "curious" as const, insight: `No applications yet, and that's fine: every journey starts somewhere. ${recommended.length > 0 ? `There ${recommended.length === 1 ? "is a new role" : `are ${recommended.length} new roles`} below you haven't seen.` : "Let's find your first one."}` };
+          : { expression: "excited" as const, insight: `No applications yet, and that's fine: every journey starts somewhere. ${recommended.length > 0 ? `There ${recommended.length === 1 ? "is a new role" : `are ${recommended.length} new roles`} below you haven't seen.` : "Let's find your first one."}` };
   const profileNudge = profile.completionScore < 80 ? ` Your profile is ${profile.completionScore}% complete; a fuller profile gets noticed more.` : "";
 
   return (
     <>
-      <PageHeader title={greeting(user.fullName)} description={welcome ? "Your account is ready. Complete your profile so employers can find you." : "Here is where your job search stands today."} />
+      <PageHeader kairi={false} title={greeting(user.fullName)} description={welcome ? "Your account is ready. Complete your profile so employers can find you." : "Here is where your job search stands today."} />
       <KairiWelcome title="Hello, future legend! ☀️" expression={kairi.expression} insight={kairi.insight + profileNudge} ask="What should I focus on in my job search this week?" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Applications sent" value={formatNumber(total)} />
@@ -151,7 +151,7 @@ async function HiringOverview({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader kairi={false}
         title={greeting(user.fullName)}
         description={scope}
         actions={(user.role === "employer" || user.role === "account_admin") && <Button asChild><Link href="/app/employer/jobs/new">Post a job</Link></Button>}
@@ -208,7 +208,7 @@ async function AdminOverview({ user }: { user: SessionUser }) {
   ]);
   return (
     <>
-      <PageHeader title={greeting(user.fullName)} description="Platform health across all organisations." />
+      <PageHeader kairi={false} title={greeting(user.fullName)} description="Platform health across all organisations." />
       <KairiWelcome
         title="Hello, guardian of the platform! ☀️"
         expression={deniedEvents > 0 ? "curious" : "happy"}

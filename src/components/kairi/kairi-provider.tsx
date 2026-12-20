@@ -21,6 +21,11 @@ export function useKairi(): KairiApi {
   return v;
 }
 
+/** The same API, or null outside the signed-in app (for components that also render elsewhere). */
+export function useKairiOptional(): KairiApi | null {
+  return useContext(Ctx);
+}
+
 /** Session storage keys Kairi uses; cleared on sign-out so the next person on this browser starts fresh. */
 export const KAIRI_STORAGE_KEYS = ["kairi:chat:v1", "kairi:mode:v1", "kairi:greeted:v1"];
 

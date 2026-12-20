@@ -226,8 +226,8 @@ export function Kairi({ expression = "happy", size = 96, waving, followPointer, 
 
                 {/* blush with little kawaii hatch marks */}
                 <g opacity={e === "empathetic" || e === "sleepy" ? 0.65 : 1}>
-                  <ellipse cx="30" cy="82" rx="9.5" ry="5.8" fill={url("blush")} />
-                  <ellipse cx="90" cy="82" rx="9.5" ry="5.8" fill={url("blush")} />
+                  <ellipse cx="30" cy="82" rx={BRIGHT.has(e) ? 10.8 : 9.5} ry={BRIGHT.has(e) ? 6.4 : 5.8} fill={url("blush")} />
+                  <ellipse cx="90" cy="82" rx={BRIGHT.has(e) ? 10.8 : 9.5} ry={BRIGHT.has(e) ? 6.4 : 5.8} fill={url("blush")} />
                   <g stroke="#f77fae" strokeWidth="1.1" strokeLinecap="round" opacity="0.55">
                     <path d="M26 83 l2 -3" /><path d="M30 83 l2 -3" /><path d="M34 83 l2 -3" />
                     <path d="M86 83 l2 -3" /><path d="M90 83 l2 -3" /><path d="M94 83 l2 -3" />
@@ -266,7 +266,10 @@ export function Kairi({ expression = "happy", size = 96, waving, followPointer, 
             </g>
           )}
           {e === "curious" && (
-            <text x="100" y="34" className="kairi-pop font-display" fontSize="17" fontWeight="800" fill="#a48cf0">?</text>
+            <g>
+              <text x="100" y="34" className="kairi-pop font-display" fontSize="17" fontWeight="800" fill="#a48cf0">?</text>
+              <g className="kairi-sparkle"><Sparkle x={16} y={30} s={0.7} c="#ffd166" /></g>
+            </g>
           )}
           {e === "sleepy" && (
             <g className="font-display" fontWeight="800" fill="#a48cf0">
@@ -292,6 +295,9 @@ export function Kairi({ expression = "happy", size = 96, waving, followPointer, 
     </svg>
   );
 }
+
+/** The upbeat moods: rosier cheeks and star glints in the eyes. */
+const BRIGHT = new Set<KairiExpression>(["happy", "excited", "curious", "explaining", "surprised"]);
 
 const BODY = "M60 27 C86 27 104 46 106 74 C108 99 89 111 60 111 C31 111 12 99 14 74 C16 46 34 27 60 27 Z";
 
@@ -327,7 +333,9 @@ function Brows({ e }: { e: KairiExpression }) {
   const paths: Partial<Record<KairiExpression, [string, string]>> = {
     empathetic: ["M37 59 C40 57 43 56 47 56.5", "M73 56.5 C77 56 80 57 83 59"],
     surprised: ["M37 54 C40 51 44 51 47 52.5", "M73 52.5 C76 51 80 51 83 54"],
-    curious: ["M37 58 C40 57 44 57 47 58", "M73 53.5 C76 51.5 80 51.5 83 53.5"],
+    happy: ["M38 57 C40.5 54.6 44.5 54.6 47 56.6", "M73 56.6 C75.5 54.6 79.5 54.6 82 57"],
+    excited: ["M37.5 55.2 C40 52 44.5 52 47 54.6", "M73 54.6 C75.5 52 80 52 82.5 55.2"],
+    curious: ["M38 57.6 C40.5 55.6 44.5 55.6 47 57", "M73 52.8 C75.5 49.6 80 49.6 82.5 52.4"],
     thinking: ["M37 57 C40 55.5 44 55.5 47 56.5", "M73 58 C76 58 80 59 83 60.5"],
     explaining: ["M37 57 C40 55 44 55 47 56", "M73 56 C76 55 80 55 83 57"],
   };
@@ -364,7 +372,7 @@ function Eyes({ e, pupils, eyeFill }: { e: KairiExpression; pupils: React.RefObj
   const big = e === "surprised" || e === "excited";
   const rx = big ? 7.8 : 7.3;
   const ry = (big ? 9.4 : 8.9) * (e === "empathetic" ? 0.9 : 1);
-  const small = e === "curious" ? 0.86 : 1;
+  const small = 1;
   // Where Kairi is looking: up for thinking, a touch down for empathy.
   const look = e === "thinking" ? "translate(1.4 -2.6)" : e === "empathetic" ? "translate(0 0.8)" : undefined;
   return (
@@ -384,6 +392,7 @@ function Eyes({ e, pupils, eyeFill }: { e: KairiExpression; pupils: React.RefObj
               <circle cx={cx + 2.3 * k} cy={70 - 3.3 * k} r={(big ? 3.1 : 2.8) * k} fill="#ffffff" />
               <circle cx={cx - 2.7 * k} cy={70 + 2.3 * k} r={1.25 * k} fill="#ffffff" opacity="0.9" />
               {e === "excited" && <Sparkle x={cx + 2.3 * k} y={70 - 3.3 * k} s={0.4} c="#ffffff" />}
+              {BRIGHT.has(e) && e !== "excited" && <Sparkle x={cx + 3.4 * k} y={70 + 1.6 * k} s={0.22} c="#ffffff" />}
               {/* a tiny lash flick at the outer corner */}
               <path
                 d={`M${cx + side * rx * k * 0.92} ${70 - ry * k * 0.45} l${side * 2.4} -1.8`}
@@ -403,10 +412,12 @@ function Mouth({ e }: { e: KairiExpression }) {
   switch (e) {
     case "excited":
     case "celebrating":
+      // a big open grin
       return (
         <g>
-          <path d="M53.5 79 C54.5 89 65.5 89 66.5 79 C62 80.2 58 80.2 53.5 79 Z" fill={INK} />
-          <path d="M56 85.5 C58 88 62 88 64 85.5 C62 84 58 84 56 85.5 Z" fill="#ff8fb5" />
+          <path d="M51.5 78.6 C52.5 92 67.5 92 68.5 78.6 C62.5 80.2 57.5 80.2 51.5 78.6 Z" fill={INK} />
+          <path d="M55 87.4 C57.6 90.6 62.4 90.6 65 87.4 C62.4 85.6 57.6 85.6 55 87.4 Z" fill="#ff8fb5" />
+          <path d="M53.6 79.7 C57.8 80.8 62.2 80.8 66.4 79.7" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" opacity="0.85" fill="none" />
         </g>
       );
     case "laughing":
@@ -420,11 +431,18 @@ function Mouth({ e }: { e: KairiExpression }) {
     case "surprised":
       return <ellipse cx="60" cy="83" rx="3.6" ry="4.6" fill={INK} />;
     case "curious":
-      return <ellipse cx="61.5" cy="82" rx="2.4" ry="2.7" fill={INK} />;
+      // a delighted little "ooh!" smile, tilted to one side
+      return (
+        <g>
+          <path d="M54.5 79.6 C55.8 89.4 66.4 89 68 79.8 C63.4 81.2 59.2 81.2 54.5 79.6 Z" fill={INK} />
+          <path d="M57.6 85.8 C59.8 88.2 63.6 88.2 65.6 85.8 C63.4 84.4 59.8 84.4 57.6 85.8 Z" fill="#ff8fb5" />
+        </g>
+      );
     case "sleepy":
       return <ellipse cx="60" cy="82.5" rx="2.2" ry="1.8" fill={INK} opacity="0.85" />;
     case "thinking":
-      return <path d="M55 82.5 C57 80.5 59 80.5 60.5 82.5 C62 84.5 64 84.5 66 82.5" stroke={INK} strokeWidth="2" strokeLinecap="round" fill="none" />;
+      // a confident little "I've got this" half-smile
+      return <path d="M54.5 82 C57.5 85.4 62.8 85.6 66.4 80.6" stroke={INK} strokeWidth="2.2" strokeLinecap="round" fill="none" />;
     case "empathetic":
       return <path d="M55.5 82 C58 84.5 62 84.5 64.5 82" stroke={INK} strokeWidth="2.1" strokeLinecap="round" fill="none" />;
     case "explaining":
@@ -435,7 +453,12 @@ function Mouth({ e }: { e: KairiExpression }) {
         </g>
       );
     default:
-      // tiny "ω" cat smile
-      return <path d="M53.5 79.5 C54.5 83.5 59 83.5 60 80.2 C61 83.5 65.5 83.5 66.5 79.5" stroke={INK} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+      // an open cat grin: the "ω" dip on top, a happy smile below
+      return (
+        <g>
+          <path d="M52.8 79.2 C55 80.8 58 80.9 60 79.6 C62 80.9 65 80.8 67.2 79.2 C66.4 90.4 53.6 90.4 52.8 79.2 Z" fill={INK} strokeLinejoin="round" />
+          <path d="M55.8 86.6 C58 89.4 62 89.4 64.2 86.6 C62 85 58 85 55.8 86.6 Z" fill="#ff8fb5" />
+        </g>
+      );
   }
 }
