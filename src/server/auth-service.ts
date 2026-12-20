@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { getDummyHash, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { sha256 } from "@/lib/auth/tokens";
+import { DEMO_ACCOUNTS, demoSignInEnabled, type DemoAccount } from "@/lib/auth/demo";
 import type { Role } from "@/lib/auth/permissions";
 import type { RegisterInput, SignInInput } from "@/lib/validation/auth";
 import { uniqueSlug } from "@/lib/slug";
@@ -116,5 +117,29 @@ export async function signIn(input: SignInInput, deviceToken: string | undefined
     data: { userId: user.id, emailHash, succeeded: true, ipAddress: client.ip ?? null, userAgent: client.userAgent?.slice(0, 500) ?? null },
   });
   await audit({ actor: { id: user.id, role: user.role.code as Role }, action: "session.created", entityType: "session", entityId: result.session.id, ip: client.ip });
+  return result;
+}
+
+/**
+ * One-click sign-in to a fictional demo account, without a password. Only the accounts in DEMO_ACCOUNTS,
+ * only while demo sign-in is switched on, and only if the account still has the expected role, so an
+ * administrator can never be reached this way. Recorded like any sign-in, marked as a demo.
+ */
+export async function signInDemo(account: DemoAccount, deviceToken: string | undefined, client: Client) {
+  if (!demoSignInEnabled()) throw new ApiError("NOT_FOUND", "Demo sign-in is not available");
+  const demo = DEMO_ACCOUNTS[account];
+  if (!demo) throw new ApiError("NOT_FOUND", "Unknown demo account");
+  const user = await db.userAccount.findUnique({
+    where: { email: demo.email },
+    select: { id: true, status: true, deletedAt: true, role: { select: { code: true } } },
+  });
+  if (!user || user.deletedAt || user.status !== "active" || user.role.code !== demo.role) {
+    throw new ApiError("NOT_FOUND", "The demo account isn't set up on this copy of Talentra");
+  }
+  const result = await createSession(user.id, deviceToken, client);
+  await db.loginEvent.create({
+    data: { userId: user.id, emailHash: sha256(demo.email), succeeded: true, reason: "demo", ipAddress: client.ip ?? null, userAgent: client.userAgent?.slice(0, 500) ?? null },
+  });
+  await audit({ actor: { id: user.id, role: demo.role }, action: "session.created", entityType: "session", entityId: result.session.id, metadata: { method: "demo" }, ip: client.ip });
   return result;
 }
